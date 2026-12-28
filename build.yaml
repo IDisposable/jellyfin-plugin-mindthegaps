@@ -1,7 +1,7 @@
 ---
 name: "Mind the Gaps"
 guid: "8c2a93cc-6cc5-493a-880a-2e67ae50e454"
-version: "10.11.11.1"
+version: "10.11.11.2"
 targetAbi: "10.11.0.0"
 framework: "net9.0"
 overview: "Find what's missing and related in your library and build a todo list to complete it."
@@ -19,16 +19,14 @@ artifacts:
 - "Jellyfin.Plugin.MindTheGaps.dll"
 - "TMDbLib.dll"
 changelog: >
-  10.11.11.1 (beta) - A new opt-in Discover source lists artists similar to the ones you own, from
-  ListenBrainz: keyless, for owned artists with a MusicBrainz id, a slice of them each scan. IMDb
-  watchlists and IMDb lists are separate Discover sections, and a section shows only for the kind you
-  configured. A watchlist entered by its "ur" user id lost its gaps on every scan; it now keeps them. A
-  watchlist never shows on the home Discover row, and a public IMDb list can. Each MDBList list has a
-  Public toggle, and only a list marked Public shows on the home Discover row. A person can carry an
-  OpenLibrary author key in the metadata editor, which the book bibliography uses before it searches by
-  name, so a wrong namesake can be corrected. A Trakt filmography credit with no IMDb id still gets a
-  Trakt link, and the Discogs wantlist and OpenLibrary shelf groups link to the list's page. A TMDB list
-  is read across all its pages. Loading a large report and finishing a scan no longer call every link
-  provider for every gap, so both are faster. A verify, re-check or where-to-watch pass during a scan no
-  longer writes over the scan's checkpoint, and a write that fails is tried again on the next one. The zip
-  no longer includes Newtonsoft.Json.dll.
+  10.11.11.2 (beta) - The limits on what a scan reads and lists are now settings, grouped in the Limits
+  section as Relevance, Titles per source, and Work per run. This covers studios, keywords, TMDB lists and
+  feeds, Trakt and MDBList lists, watchlists, Discogs, books, filmographies, series, recommendations and
+  where-to-watch lookups. For most of them 0 means no limit, so a long TMDB list can be shown in full
+  (issue 29). The studio auto-seed has settings for how many studios it tracks and how many owned titles a
+  studio needs. The limits on music artists, book authors and the Trakt cross-check now rotate, so a large
+  library is covered over several scans instead of stopping at the same items each time, and the gaps
+  already found stay on the report between turns. Unowned books per author has its own setting, 20 by
+  default, instead of following Max related per item: if you raised that one, set the new one too.
+  TheTVDB favorites are read up to 1000 titles instead of 500. With people scanning off, the filmography
+  gaps left on the report go away on the next scan, also when Trakt is on.
