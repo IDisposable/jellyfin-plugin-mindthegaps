@@ -23,9 +23,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.MdbList;
 /// </summary>
 internal sealed class MdbListGapSource : IGapSource, IDiscoverSource, IExploreSource, IConfiguredScopeSource
 {
-    // Cap a single list so a huge community list does not flood the discovery feed.
-    private const int MaxGapsPerList = 200;
-
     private readonly MdbListClient _mdblist;
     private readonly ILogger<MdbListGapSource> _logger;
     private readonly IReadOnlyCollection<ExploreDescriptor> _exploreDescriptors;
@@ -132,7 +129,7 @@ internal sealed class MdbListGapSource : IGapSource, IDiscoverSource, IExploreSo
                 ?? string.Create(CultureInfo.InvariantCulture, $"MDBList {listId}");
             _logger.LogInformation("MDBList: list '{Name}' ({Id}) has {Count} items", name, listId, items.Count);
 
-            foreach (var gap in MdbListMapper.Build(listId, name, items, context.Ownership, MaxGapsPerList))
+            foreach (var gap in MdbListMapper.Build(listId, name, items, context.Ownership, GapScanLimits.OrNoLimit(context.Config.MaxGapsPerCommunityList)))
             {
                 yield return gap;
             }

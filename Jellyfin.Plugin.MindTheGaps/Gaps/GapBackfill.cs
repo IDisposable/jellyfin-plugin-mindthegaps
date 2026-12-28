@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Jellyfin.Data.Enums;
+using Jellyfin.Plugin.MindTheGaps.Configuration;
 using Jellyfin.Plugin.MindTheGaps.Model;
 
 namespace Jellyfin.Plugin.MindTheGaps.Gaps;
@@ -141,7 +142,7 @@ internal static class GapBackfill
                 continue;
             }
 
-            if (ownership.OwnsAny(item.TargetKind, item.ProviderIds))
+            if (IsOwned(item, ownership))
             {
                 continue;
             }
@@ -163,9 +164,8 @@ internal static class GapBackfill
 
     /// <summary>
     /// Carries forward prior set-completion gaps (collections, discographies) that this run did not
-    /// re-emit and are still unowned, so a transient upstream failure mid-scan does not blank them from the
-    /// saved report. These sources scan everything each run, so a clean run re-emits the live set (nothing
-    /// extra is carried) and a later clean run drops anything truly resolved. Episode set-completion gaps
+    /// re-emit and are still unowned: the artists past the per-run cap wait for a later run, and a transient
+    /// upstream failure mid-scan does not blank a collection from the saved report. Episode set-completion gaps
     /// are excluded: <see cref="GapEngine"/>'s own series-content backfill carries those, checking the
     /// library on disk directly.
     /// </summary>
@@ -208,11 +208,7 @@ internal static class GapBackfill
                 continue;
             }
 
-            // Mirror how the sources decide ownership: a provider-id match, or for an album the artist-and-title
-            // name key (a release the library holds under a different provider's id), so a now-owned item is not
-            // wrongly resurrected.
-            if (ownership.OwnsAny(item.TargetKind, item.ProviderIds)
-                || (item.TargetKind == BaseItemKind.MusicAlbum && ownership.OwnsByName(item.TargetKind, item.SourceItemName, item.Name)))
+            if (IsOwned(item, ownership))
             {
                 continue;
             }
@@ -230,6 +226,35 @@ internal static class GapBackfill
 
         return new BackfillResult(carried, cappedOut);
     }
+
+    /// <summary>
+    /// Determines whether a source that produces a Creator works gap like this one is switched on. A gap is
+    /// carried forward only while it is, so switching a source off lets its gaps drain on the next scan.
+    /// </summary>
+    /// <param name="gap">The Creator works gap.</param>
+    /// <param name="config">The configuration.</param>
+    /// <returns><see langword="true"/> if the gap's source is on.</returns>
+    public static bool CreatorWorksSourceIsOn(GapItem gap, PluginConfiguration config)
+    {
+        ArgumentNullException.ThrowIfNull(gap);
+        ArgumentNullException.ThrowIfNull(config);
+
+        return gap.Domain switch
+        {
+            MediaDomain.Music => config.ScanMusic || config.ScanDiscogs,
+            MediaDomain.Books => config.ScanBooks,
+            _ => gap.SourceItemId?.StartsWith(GapSourceKeys.ImdbPerson.Owner(string.Empty), StringComparison.Ordinal) == true
+                ? config.ScanImdbPeopleLists
+                : config.ScanPeople
+        };
+    }
+
+    // Mirrors how the sources decide ownership: a provider-id match, or for an album the artist-and-title
+    // name key (a release the library holds under a different provider's id), so a now-owned item is not
+    // wrongly resurrected.
+    private static bool IsOwned(GapItem item, OwnershipIndex ownership)
+        => ownership.OwnsAny(item.TargetKind, item.ProviderIds)
+            || (item.TargetKind == BaseItemKind.MusicAlbum && ownership.OwnsByName(item.TargetKind, item.SourceItemName, item.Name));
 
     /// <summary>
     /// The result of one accumulate pass.

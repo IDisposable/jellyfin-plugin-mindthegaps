@@ -26,11 +26,9 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Books;
 /// </summary>
 internal sealed class BooksBibliographyGapSource : IGapSource, ISetContentSource
 {
-    // OpenLibrary is keyless but still rate-limited; each author is two calls, so cap distinct authors.
-    private const int MaxAuthors = 100;
-
     private readonly ILibraryManager _libraryManager;
     private readonly OpenLibraryClient _openLibrary;
+    private readonly ScanCursorStore _cursors;
     private readonly ILogger<BooksBibliographyGapSource> _logger;
 
     /// <summary>
@@ -38,14 +36,17 @@ internal sealed class BooksBibliographyGapSource : IGapSource, ISetContentSource
     /// </summary>
     /// <param name="libraryManager">The library manager.</param>
     /// <param name="openLibrary">The OpenLibrary client.</param>
+    /// <param name="cursors">Tracks which authors were scanned, for the rotation.</param>
     /// <param name="logger">The logger.</param>
     public BooksBibliographyGapSource(
         ILibraryManager libraryManager,
         OpenLibraryClient openLibrary,
+        ScanCursorStore cursors,
         ILogger<BooksBibliographyGapSource> logger)
     {
         _libraryManager = libraryManager;
         _openLibrary = openLibrary;
+        _cursors = cursors;
         _logger = logger;
     }
 
@@ -78,14 +79,31 @@ internal sealed class BooksBibliographyGapSource : IGapSource, ISetContentSource
         });
 
         // One book per author is enough: every book by the same author yields the same bibliography.
-        var seenAuthors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var processed = 0;
-        var index = 0;
-
+        var pool = new Dictionary<string, (BaseItem Book, PersonInfo Author)>(StringComparer.Ordinal);
         foreach (var book in books)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            context.ReportProgress((double)index++ / Math.Max(1, books.Count));
+            if (BookAuthor.ResolvePerson(_libraryManager.GetPeople(book)) is { } person)
+            {
+                pool.TryAdd(person.Name.ToUpperInvariant(), (book, person));
+            }
+        }
+
+        _cursors.RetainOnly(Name, pool.Keys);
+
+        // OpenLibrary is keyless but still rate-limited, and each author is two calls.
+        var lastScanned = _cursors.GetLastScanned(Name);
+        var batch = pool
+            .OrderByStalest(lastScanned, x => x.Key)
+            .ThenBy(x => x.Key, StringComparer.Ordinal)
+            .Take(GapScanLimits.OrNoLimit(context.Config.MaxBookAuthorsPerRun))
+            .ToList();
+
+        var scannedKeys = new List<string>(batch.Count);
+        for (var index = 0; index < batch.Count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            context.ReportProgress((double)index / batch.Count);
 
             if (ServiceCircuit.IsOpen(ServiceNames.OpenLibrary))
             {
@@ -93,25 +111,14 @@ internal sealed class BooksBibliographyGapSource : IGapSource, ISetContentSource
                 break;
             }
 
-            if (processed >= MaxAuthors)
-            {
-                _logger.LogInformation("Bibliography: reached author cap ({Cap})", MaxAuthors);
-                break;
-            }
-
-            var author = BookAuthor.ResolvePerson(_libraryManager.GetPeople(book));
-            if (author is null || !seenAuthors.Add(author.Name))
-            {
-                continue;
-            }
-
-            processed++;
+            var (key, (book, author)) = batch[index];
+            scannedKeys.Add(key);
 
             var gaps = await CheckAuthorAsync(book, author, context, cancellationToken).ConfigureAwait(false);
             if (gaps is null)
             {
                 // Nothing determined for this author (unresolvable, or OpenLibrary failed). Skip to the
-                // next book rather than ending the source's whole pass.
+                // next one rather than ending the source's whole pass.
                 continue;
             }
 
@@ -120,6 +127,8 @@ internal sealed class BooksBibliographyGapSource : IGapSource, ISetContentSource
                 yield return gap;
             }
         }
+
+        _cursors.MarkScanned(Name, scannedKeys);
     }
 
     /// <inheritdoc />
@@ -176,7 +185,7 @@ internal sealed class BooksBibliographyGapSource : IGapSource, ISetContentSource
             works,
             owner.Id.ToString("N", CultureInfo.InvariantCulture),
             context.Ownership,
-            context.Config.MaxRelatedPerItem).ToList();
+            GapScanLimits.OrNoLimit(context.Config.MaxBooksPerAuthor)).ToList();
     }
 
     // The owned book's OpenLibrary work id, if its metadata carries one (the OpenLibrary metadata plugin

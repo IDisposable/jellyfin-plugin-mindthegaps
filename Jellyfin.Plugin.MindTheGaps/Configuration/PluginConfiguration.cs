@@ -88,6 +88,24 @@ public class PluginConfiguration : BasePluginConfiguration
         PersonPageMinEpisodes = 2;
         MaxMissingEpisodesPerShow = 200;
         MaxGapsPerCuratedSet = 150;
+        MaxTmdbResultsPerSet = 200;
+        MinOwnedForAutoStudio = 3;
+        MaxAutoStudios = 20;
+        MaxGapsPerDiscoverFeed = 150;
+        MaxGapsPerCommunityList = 200;
+        MaxTitlesPerPersonalList = 1000;
+        MaxGapsPerDiscogsSet = 150;
+        MaxBooksPerAuthor = 20;
+        MaxBooksPerSubject = 200;
+        MaxCreditsPerPerson = 100;
+        MaxSeriesPerRun = 300;
+        MaxRecommendationSeedsPerRun = 200;
+        MaxMusicRecommendationSeedsPerRun = 100;
+        MaxMusicArtistsPerRun = 200;
+        MaxBookAuthorsPerRun = 100;
+        MaxTraktPeoplePerRun = 200;
+        MaxImdbPeoplePerRun = 50;
+        MaxAvailabilityLookupsPerRun = 1000;
         MaxFilmographyPeople = 1000;
         MinFilmographyVotes = 100;
         MaxCastBillingOrder = 0;
@@ -643,6 +661,112 @@ public class PluginConfiguration : BasePluginConfiguration
     /// TMDB list). 0 means no limit (list them all). Keeps a broad studio from flooding the todo list.
     /// </summary>
     public int MaxGapsPerCuratedSet { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many TMDB results are read per studio, keyword or discover feed, owned titles
+    /// included. 0 reads as many as TMDB serves (10000). Each 20 results are one request.
+    /// </summary>
+    public int MaxTmdbResultsPerSet { get; set; }
+
+    /// <summary>
+    /// Gets or sets the fewest owned movies and series a studio must be credited on for
+    /// <see cref="AutoSeedStudios"/> to track it.
+    /// </summary>
+    public int MinOwnedForAutoStudio { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many studios <see cref="AutoSeedStudios"/> tracks, most-owned first. 0 means no
+    /// limit.
+    /// </summary>
+    public int MaxAutoStudios { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum number of unowned movies listed per TMDB discover feed. 0 means no limit.
+    /// </summary>
+    public int MaxGapsPerDiscoverFeed { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum number of unowned titles listed per Trakt or MDBList community list. 0 means
+    /// no limit.
+    /// </summary>
+    public int MaxGapsPerCommunityList { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many titles are taken from each personal list (a watchlist, wantlist, shelf or
+    /// favorites list) and each IMDb list. 0 takes as many as the plugin reads from one list (20000).
+    /// </summary>
+    public int MaxTitlesPerPersonalList { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum number of unowned albums listed per Discogs label or artist. 0 means no
+    /// limit.
+    /// </summary>
+    public int MaxGapsPerDiscogsSet { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum number of unowned books listed per author. 0 means no limit.
+    /// </summary>
+    public int MaxBooksPerAuthor { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many books are read per OpenLibrary subject, owned ones included. 0 reads as many as
+    /// OpenLibrary returns (1000).
+    /// </summary>
+    public int MaxBooksPerSubject { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum number of unowned titles a scan lists per creator. 0 means no limit. Does not
+    /// apply to the person page, which shows every credit.
+    /// </summary>
+    public int MaxCreditsPerPerson { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many series are checked against the episode providers per run, stalest first. 0
+    /// checks every series.
+    /// </summary>
+    public int MaxSeriesPerRun { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many owned movies and series are used as recommendation seeds per run, stalest
+    /// first. 0 uses every title.
+    /// </summary>
+    public int MaxRecommendationSeedsPerRun { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many owned artists are used as music recommendation seeds per run, stalest first. 0
+    /// uses every artist.
+    /// </summary>
+    public int MaxMusicRecommendationSeedsPerRun { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many owned artists each music source scans per run, stalest first. 0 scans every
+    /// artist.
+    /// </summary>
+    public int MaxMusicArtistsPerRun { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many authors have their bibliography scanned per run, stalest first. 0 scans every
+    /// author.
+    /// </summary>
+    public int MaxBookAuthorsPerRun { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many people the Trakt filmography cross-check scans per run, stalest first. 0 scans
+    /// everyone.
+    /// </summary>
+    public int MaxTraktPeoplePerRun { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many people from IMDb people lists are scanned per run, stalest first. 0 scans
+    /// everyone.
+    /// </summary>
+    public int MaxImdbPeoplePerRun { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many titles one "where to watch" pass looks up. The next pass continues from there. 0
+    /// looks up every title.
+    /// </summary>
+    public int MaxAvailabilityLookupsPerRun { get; set; }
 
     /// <summary>
     /// Gets or sets the maximum number of owned people whose filmography is scanned per run. People are

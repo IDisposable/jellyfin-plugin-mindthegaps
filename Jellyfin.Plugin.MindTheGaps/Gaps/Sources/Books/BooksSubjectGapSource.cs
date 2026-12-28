@@ -19,10 +19,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Books;
 /// </summary>
 internal sealed class BooksSubjectGapSource : IGapSource, IExploreSource, IConfiguredScopeSource
 {
-    // OpenLibrary's subject page caps a single request; one page is plenty for set completion, and the cap
-    // keeps a broad subject from flooding the list.
-    private const int SubjectWorksLimit = 200;
-
     private readonly OpenLibraryClient _openLibrary;
     private readonly ILogger<BooksSubjectGapSource> _logger;
     private readonly IReadOnlyCollection<ExploreDescriptor> _exploreDescriptors;
@@ -111,6 +107,7 @@ internal sealed class BooksSubjectGapSource : IGapSource, IExploreSource, IConfi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(subjects);
 
+        var maxWorks = GapScanLimits.BookSubject(context.Config);
         var total = Math.Max(1, subjects.Count);
         var done = 0;
 
@@ -127,7 +124,7 @@ internal sealed class BooksSubjectGapSource : IGapSource, IExploreSource, IConfi
             OpenLibrarySubjectResponse? response;
             try
             {
-                response = await _openLibrary.GetSubjectWorksAsync(subject, SubjectWorksLimit, cancellationToken).ConfigureAwait(false);
+                response = await _openLibrary.GetSubjectWorksAsync(subject, maxWorks, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -144,7 +141,7 @@ internal sealed class BooksSubjectGapSource : IGapSource, IExploreSource, IConfi
 
             _logger.LogInformation("OpenLibrary subjects: subject {Subject} returned {Count} works", subject, response.Works.Count);
 
-            foreach (var gap in OpenLibrarySubjectMapper.Build(subject, response.Name, response.Works, context.Ownership, SubjectWorksLimit))
+            foreach (var gap in OpenLibrarySubjectMapper.Build(subject, response.Name, response.Works, context.Ownership, maxWorks))
             {
                 yield return gap;
             }

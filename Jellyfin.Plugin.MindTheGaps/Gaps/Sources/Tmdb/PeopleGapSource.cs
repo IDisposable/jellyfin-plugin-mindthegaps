@@ -86,7 +86,7 @@ internal sealed class PeopleGapSource : IGapSource
         // runs. Creators the user dismissed wholesale are excluded entirely.
         var dismissed = DismissedCreatorGuids();
         var lastScanned = _cursors.GetLastScanned(Name);
-        var appearances = CountOwnedAppearances(cancellationToken);
+        var appearances = OwnedAppearances.Count(_libraryManager, cancellationToken);
 
         var tagged = people
             .Select(p => (Person: p, Key: p.Id.ToString("N", CultureInfo.InvariantCulture)))
@@ -143,7 +143,8 @@ internal sealed class PeopleGapSource : IGapSource
                 _tmdb.GetPosterUrl,
                 minVotes: config.MinFilmographyVotes, // on person-page, use config.PersonPageMinVotes
                 maxCastOrder: config.MaxCastBillingOrder, // on person-page, use 0 to not limit
-                minTvEpisodes: config.PersonPageMinEpisodes);
+                minTvEpisodes: config.PersonPageMinEpisodes,
+                maxCredits: GapScanLimits.OrNoLimit(config.MaxCreditsPerPerson));
 
             foreach (var gap in gaps)
             {
@@ -167,35 +168,5 @@ internal sealed class PeopleGapSource : IGapSource
         }
 
         return set;
-    }
-
-    // Count how many owned movies/series credit each person by name. Used as the relevance tiebreak when
-    // ordering people, so the per-run cap favors the creators the library has the most work from.
-    private Dictionary<string, int> CountOwnedAppearances(CancellationToken cancellationToken)
-    {
-        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var owned = _libraryManager.GetItemList(new InternalItemsQuery
-        {
-            DtoOptions = LibraryQueryOptions.Minimal(),
-            IncludeItemTypes = new[] { BaseItemKind.Movie, BaseItemKind.Series },
-            Recursive = true
-        });
-
-        foreach (var item in owned)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            foreach (var credit in _libraryManager.GetPeople(item))
-            {
-                if (string.IsNullOrEmpty(credit.Name))
-                {
-                    continue;
-                }
-
-                counts.TryGetValue(credit.Name, out var current);
-                counts[credit.Name] = current + 1;
-            }
-        }
-
-        return counts;
     }
 }

@@ -29,9 +29,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Discogs;
 /// </summary>
 internal sealed class DiscogsArtistGapSource : MusicArtistGapSourceBase
 {
-    // Cap the gaps emitted for one artist so a prolific discography does not flood the list.
-    private const int MaxGapsPerArtist = 150;
-
     private readonly DiscogsClient _discogs;
 
     /// <summary>
@@ -39,9 +36,10 @@ internal sealed class DiscogsArtistGapSource : MusicArtistGapSourceBase
     /// </summary>
     /// <param name="libraryManager">The library manager.</param>
     /// <param name="discogs">The Discogs client.</param>
+    /// <param name="cursors">Tracks which artists were scanned, for the rotation.</param>
     /// <param name="logger">The logger.</param>
-    public DiscogsArtistGapSource(ILibraryManager libraryManager, DiscogsClient discogs, ILogger<DiscogsArtistGapSource> logger)
-        : base(libraryManager, logger)
+    public DiscogsArtistGapSource(ILibraryManager libraryManager, DiscogsClient discogs, ScanCursorStore cursors, ILogger<DiscogsArtistGapSource> logger)
+        : base(libraryManager, cursors, logger)
     {
         _discogs = discogs;
     }
@@ -104,7 +102,7 @@ internal sealed class DiscogsArtistGapSource : MusicArtistGapSourceBase
             artist.Id.ToString("N", CultureInfo.InvariantCulture),
             context.Ownership,
             pattern,
-            MaxGapsPerArtist).ToList();
+            GapScanLimits.OrNoLimit(context.Config.MaxGapsPerDiscogsSet)).ToList();
 
         return (gaps, true);
     }

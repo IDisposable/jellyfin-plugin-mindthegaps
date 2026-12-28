@@ -24,9 +24,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.JustWatch;
 /// </remarks>
 internal sealed class JustWatchListGapSource : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // A watchlist is a want-list rather than a feed, so it is capped well above the 200 a community list gets.
-    private const int MaxGapsPerList = 1000;
-
     private readonly JustWatchClient _justWatch;
     private readonly ILogger<JustWatchListGapSource> _logger;
 
@@ -92,6 +89,7 @@ internal sealed class JustWatchListGapSource : IGapSource, IDiscoverSource, ICon
 
         var country = string.IsNullOrWhiteSpace(context.Config.MetadataCountryCode) ? "US" : context.Config.MetadataCountryCode;
         var language = string.IsNullOrWhiteSpace(context.Config.MetadataLanguage) ? "en" : context.Config.MetadataLanguage;
+        var maxTitles = GapScanLimits.PersonalList(context.Config);
         var done = 0;
 
         foreach (var listType in listTypes)
@@ -106,7 +104,7 @@ internal sealed class JustWatchListGapSource : IGapSource, IDiscoverSource, ICon
             IReadOnlyList<JustWatchTitle>? titles;
             try
             {
-                titles = await _justWatch.GetListAsync(listType, country, language, MaxGapsPerList, cancellationToken)
+                titles = await _justWatch.GetListAsync(listType, country, language, maxTitles, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -128,7 +126,7 @@ internal sealed class JustWatchListGapSource : IGapSource, IDiscoverSource, ICon
             var name = JustWatchListType.DisplayName(listType);
             _logger.LogInformation("JustWatch: '{Name}' has {Count} titles", name, titles.Count);
 
-            foreach (var gap in JustWatchListMapper.Build(listType, name, titles, context.Ownership, MaxGapsPerList))
+            foreach (var gap in JustWatchListMapper.Build(listType, name, titles, context.Ownership, maxTitles))
             {
                 yield return gap;
             }

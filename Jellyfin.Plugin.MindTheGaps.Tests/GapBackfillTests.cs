@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Jellyfin.Data.Enums;
+using Jellyfin.Plugin.MindTheGaps.Configuration;
 using Jellyfin.Plugin.MindTheGaps.Gaps;
 using Jellyfin.Plugin.MindTheGaps.Model;
 using Xunit;
@@ -223,6 +224,53 @@ public class GapBackfillTests
 
         Assert.Equal(1, result.Carried);
         Assert.True(result.CappedOut);
+    }
+
+    [Fact]
+    public void AccumulateUnowned_SkipsAnAlbumOwnedByArtistAndTitleNameKey()
+    {
+        var gaps = new List<GapItem>();
+        var byId = new Dictionary<string, GapItem>(StringComparer.Ordinal);
+        var prior = new[] { Gap("a", GapPattern.CreatorWorks, MediaDomain.Music, BaseItemKind.MusicAlbum, sourceItemName: "Miles Davis") };
+        prior[0].Name = "Kind of Blue";
+        var ownership = new OwnershipIndex(new HashSet<string>(StringComparer.Ordinal)
+        {
+            OwnershipIndex.MakeKey(BaseItemKind.MusicAlbum, OwnershipIndex.NameKeyProvider, OwnershipIndex.NameKey("Miles Davis", "Kind of Blue"))
+        });
+
+        var result = GapBackfill.AccumulateUnowned(gaps, byId, prior, ownership, GapPattern.CreatorWorks, new HashSet<string>(StringComparer.Ordinal));
+
+        Assert.Equal(0, result.Carried);
+    }
+
+    [Theory]
+    [InlineData(MediaDomain.Movies, "person-guid", nameof(PluginConfiguration.ScanPeople))]
+    [InlineData(MediaDomain.Shows, "person-guid", nameof(PluginConfiguration.ScanPeople))]
+    [InlineData(MediaDomain.Movies, "imdbperson-nm0000229", nameof(PluginConfiguration.ScanImdbPeopleLists))]
+    [InlineData(MediaDomain.Music, "artist-guid", nameof(PluginConfiguration.ScanMusic))]
+    [InlineData(MediaDomain.Music, "artist-guid", nameof(PluginConfiguration.ScanDiscogs))]
+    [InlineData(MediaDomain.Books, "book-guid", nameof(PluginConfiguration.ScanBooks))]
+    public void CreatorWorksSourceIsOn_FollowsOnlyTheSettingBehindTheGap(MediaDomain domain, string owner, string setting)
+    {
+        string[] settings =
+        [
+            nameof(PluginConfiguration.ScanPeople),
+            nameof(PluginConfiguration.ScanImdbPeopleLists),
+            nameof(PluginConfiguration.ScanMusic),
+            nameof(PluginConfiguration.ScanDiscogs),
+            nameof(PluginConfiguration.ScanBooks)
+        ];
+        var gap = Gap("a", GapPattern.CreatorWorks, domain, sourceItemId: owner);
+        var config = new PluginConfiguration();
+        foreach (var name in settings)
+        {
+            typeof(PluginConfiguration).GetProperty(name)!.SetValue(config, false);
+        }
+
+        Assert.False(GapBackfill.CreatorWorksSourceIsOn(gap, config));
+
+        typeof(PluginConfiguration).GetProperty(setting)!.SetValue(config, true);
+        Assert.True(GapBackfill.CreatorWorksSourceIsOn(gap, config));
     }
 
     // ---- AccumulateSetCompletion ----

@@ -19,12 +19,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Tmdb;
 /// </summary>
 internal sealed class TmdbMovieDiscoverGapSource : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // TMDB paginates these at 20 results/page, arbitrarily deep (hundreds of pages) for a live chart, not
-    // a fixed "top 20" list, so both caps sit at the same level CuratedSetGapSource uses for its own
-    // TMDB-curated sets rather than a number tuned to a single page.
-    private const int MaxPagesPerFeed = 10;
-    private const int MaxGapsPerFeed = 150;
-
     private static readonly (string Kind, string Label)[] Feeds =
     {
         ("top_rated", "Top Rated (TMDB)"),
@@ -105,7 +99,7 @@ internal sealed class TmdbMovieDiscoverGapSource : IGapSource, IDiscoverSource, 
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var results = await CollectAsync(kind, language, region, cancellationToken).ConfigureAwait(false);
+            var results = await CollectAsync(kind, language, region, GapScanLimits.TmdbPages(config), cancellationToken).ConfigureAwait(false);
             _logger.LogInformation("TMDB discover: {Kind} has {Count} movies", kind, results.Count);
 
             foreach (var gap in CuratedSetGapMapper.BuildMovies(
@@ -115,7 +109,7 @@ internal sealed class TmdbMovieDiscoverGapSource : IGapSource, IDiscoverSource, 
                 SourceItemTypes.TmdbMovieDiscover,
                 context.Ownership,
                 _tmdb.GetPosterUrl,
-                MaxGapsPerFeed,
+                GapScanLimits.OrNoLimit(config.MaxGapsPerDiscoverFeed),
                 GapPattern.Recommendation,
                 GapSourceKeys.TmdbMovieDiscover.Owner(kind),
                 GapSourceKeys.TmdbMovieDiscover.GapPrefix))
@@ -138,12 +132,12 @@ internal sealed class TmdbMovieDiscoverGapSource : IGapSource, IDiscoverSource, 
 
     // Pages one feed up to the page cap, accumulating the results, mirroring CuratedSetGapSource's own
     // CollectAsync (same shape, different fetch delegate per feed kind).
-    private async Task<List<SearchMovie>> CollectAsync(string kind, string? language, string? region, CancellationToken cancellationToken)
+    private async Task<List<SearchMovie>> CollectAsync(string kind, string? language, string? region, int maxPages, CancellationToken cancellationToken)
     {
         var all = new List<SearchMovie>();
         var page = 1;
         var totalPages = 1;
-        while (page <= totalPages && page <= MaxPagesPerFeed)
+        while (page <= totalPages && page <= maxPages)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var (results, pages) = await FetchPageAsync(kind, page, language, region, cancellationToken).ConfigureAwait(false);

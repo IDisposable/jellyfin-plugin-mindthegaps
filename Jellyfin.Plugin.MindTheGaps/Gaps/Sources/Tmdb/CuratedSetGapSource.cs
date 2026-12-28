@@ -25,15 +25,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Tmdb;
 /// </summary>
 internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExploreSource, IConfiguredScopeSource
 {
-    // 20 results per discover page; cap pages so a broad studio does not flood the list. TMDB lists are
-    // read in full. Emitted gaps per set are capped by PluginConfiguration.MaxGapsPerCuratedSet.
-    private const int MaxPagesPerSet = 10;
-
-    // Auto-seed bounds: a studio must credit at least this many owned items to be worth tracking, and at
-    // most this many auto-seeded studios are taken (most-owned first).
-    private const int MinOwnedForStudio = 3;
-    private const int MaxAutoStudios = 20;
-
     private readonly TmdbClient _tmdb;
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<CuratedSetGapSource> _logger;
@@ -304,6 +295,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
         var language = context.Config.MetadataLanguage;
         var results = await CollectAsync(
             (page, ct) => _tmdb.DiscoverMoviesByCompanyAsync(companyId, page, language, ct),
+            GapScanLimits.TmdbPages(context.Config),
             cancellationToken).ConfigureAwait(false);
         _logger.LogInformation("Curated sets: studio '{Label}' ({Id}) has {Count} movies on TMDB", label, companyId, results.Count);
 
@@ -314,7 +306,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
             SourceItemTypes.Studio,
             context.Ownership,
             _tmdb.GetPosterUrl,
-            GapCap(context.Config)))
+            GapScanLimits.OrNoLimit(context.Config.MaxGapsPerCuratedSet)))
         {
             yield return gap;
         }
@@ -337,6 +329,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
             ?? string.Create(CultureInfo.InvariantCulture, $"Keyword {keywordId}");
         var results = await CollectAsync(
             (page, ct) => _tmdb.DiscoverMoviesByKeywordAsync(keywordId, page, language, ct),
+            GapScanLimits.TmdbPages(context.Config),
             cancellationToken).ConfigureAwait(false);
         _logger.LogInformation("Curated sets: keyword '{Label}' ({Id}) has {Count} movies on TMDB", label, keywordId, results.Count);
 
@@ -347,7 +340,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
             SourceItemTypes.Keyword,
             context.Ownership,
             _tmdb.GetPosterUrl,
-            GapCap(context.Config)))
+            GapScanLimits.OrNoLimit(context.Config.MaxGapsPerCuratedSet)))
         {
             yield return gap;
         }
@@ -372,7 +365,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
             SourceItemTypes.TmdbList,
             context.Ownership,
             _tmdb.GetPosterUrl,
-            GapCap(context.Config),
+            GapScanLimits.OrNoLimit(context.Config.MaxGapsPerCuratedSet),
             GapPattern.Recommendation,
             GapSourceKeys.TmdbList.Owner(listId)))
         {
@@ -380,19 +373,16 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
         }
     }
 
-    // 0 or less means no limit.
-    internal static int GapCap(PluginConfiguration config)
-        => config.MaxGapsPerCuratedSet <= 0 ? int.MaxValue : config.MaxGapsPerCuratedSet;
-
     // Page through a discover query up to the page cap, accumulating the results.
     private static async Task<List<SearchMovie>> CollectAsync(
         Func<int, CancellationToken, Task<(IReadOnlyList<SearchMovie> Results, int TotalPages)>> fetch,
+        int maxPages,
         CancellationToken cancellationToken)
     {
         var all = new List<SearchMovie>();
         var page = 1;
         var totalPages = 1;
-        while (page <= totalPages && page <= MaxPagesPerSet)
+        while (page <= totalPages && page <= maxPages)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var (results, pages) = await fetch(page, cancellationToken).ConfigureAwait(false);
@@ -430,7 +420,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
 
         if (config.AutoSeedStudios)
         {
-            foreach (var studio in TopOwnedStudios())
+            foreach (var studio in TopOwnedStudios(config))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var resolved = await SafeSearchCompany(studio, cancellationToken).ConfigureAwait(false);
@@ -445,7 +435,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
     }
 
     // The studios crediting the most owned movies/series (above a floor), most-owned first.
-    private IReadOnlyList<string> TopOwnedStudios()
+    private IReadOnlyList<string> TopOwnedStudios(PluginConfiguration config)
     {
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var owned = _libraryManager.GetItemList(new InternalItemsQuery
@@ -468,10 +458,10 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
         }
 
         return counts
-            .Where(kv => kv.Value >= MinOwnedForStudio)
+            .Where(kv => kv.Value >= config.MinOwnedForAutoStudio)
             .OrderByDescending(kv => kv.Value)
             .ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
-            .Take(MaxAutoStudios)
+            .Take(GapScanLimits.OrNoLimit(config.MaxAutoStudios))
             .Select(kv => kv.Key)
             .ToList();
     }

@@ -37,10 +37,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Imdb;
 /// </remarks>
 internal sealed class ImdbPeopleListGapSource : IGapSource
 {
-    // How many people are resolved per run. Not a bound on what is seen: the rest are picked up by the next
-    // run, oldest first.
-    private const int PeoplePerRun = 50;
-
     // How many names are read off one list. Far above any hand-curated list, and only a bound on the read,
     // not on what is resolved.
     private const int MaxNamesPerList = 1000;
@@ -107,7 +103,8 @@ internal sealed class ImdbPeopleListGapSource : IGapSource
             .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var batch = ordered.Count > PeoplePerRun ? ordered.GetRange(0, PeoplePerRun) : ordered;
+        var maxPeople = GapScanLimits.OrNoLimit(context.Config.MaxImdbPeoplePerRun);
+        var batch = ordered.Count > maxPeople ? ordered.GetRange(0, maxPeople) : ordered;
         if (ordered.Count > batch.Count)
         {
             _logger.LogInformation(
@@ -143,7 +140,8 @@ internal sealed class ImdbPeopleListGapSource : IGapSource
                 _tmdb.GetPosterUrl,
                 minVotes: config.MinFilmographyVotes,
                 maxCastOrder: config.MaxCastBillingOrder,
-                minTvEpisodes: config.PersonPageMinEpisodes);
+                minTvEpisodes: config.PersonPageMinEpisodes,
+                maxCredits: GapScanLimits.OrNoLimit(config.MaxCreditsPerPerson));
 
             foreach (var gap in gaps)
             {

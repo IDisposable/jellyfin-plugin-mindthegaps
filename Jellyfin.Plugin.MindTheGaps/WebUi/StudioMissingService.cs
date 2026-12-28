@@ -28,11 +28,6 @@ namespace Jellyfin.Plugin.MindTheGaps.WebUi;
 /// </summary>
 public sealed class StudioMissingService
 {
-    // Matches CuratedSetGapSource's own studio cap, so a broad studio does not flood the row and the scan
-    // and this on-demand lookup agree on how many gaps one studio can produce.
-    private const int MaxPages = 10;
-    private const int MaxTitles = 150;
-
     private readonly ILibraryManager _libraryManager;
     private readonly TmdbClient _tmdb;
     private readonly OwnershipIndexBuilder _ownershipIndexBuilder;
@@ -157,7 +152,7 @@ public sealed class StudioMissingService
             _cache.Set(cacheKey, ownership, OwnershipCache.Ttl);
         }
 
-        var results = await CollectAsync(company.Value.Id, config.MetadataLanguage, cancellationToken).ConfigureAwait(false);
+        var results = await CollectAsync(company.Value.Id, config.MetadataLanguage, GapScanLimits.TmdbPages(config), cancellationToken).ConfigureAwait(false);
         _logger.LogDebug("Studio missing: '{Name}' ({Id}) has {Count} movies on TMDB", company.Value.Name, company.Value.Id, results.Count);
 
         var gaps = CuratedSetGapMapper.BuildMovies(
@@ -167,18 +162,18 @@ public sealed class StudioMissingService
             SourceItemTypes.Studio,
             ownership,
             _tmdb.GetPosterUrl,
-            MaxTitles).ToList();
+            GapScanLimits.OrNoLimit(config.MaxGapsPerCuratedSet)).ToList();
         return (gaps, null);
     }
 
     // Pages through the company's discover results up to the page cap, matching CuratedSetGapSource's own
     // studio pagination so the two agree on how many titles a studio can surface.
-    private async Task<List<SearchMovie>> CollectAsync(int companyId, string? language, CancellationToken cancellationToken)
+    private async Task<List<SearchMovie>> CollectAsync(int companyId, string? language, int maxPages, CancellationToken cancellationToken)
     {
         var all = new List<SearchMovie>();
         var page = 1;
         var totalPages = 1;
-        while (page <= totalPages && page <= MaxPages)
+        while (page <= totalPages && page <= maxPages)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var (pageResults, pages) = await _tmdb.DiscoverMoviesByCompanyAsync(companyId, page, language, cancellationToken).ConfigureAwait(false);

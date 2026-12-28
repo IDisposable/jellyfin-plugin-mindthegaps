@@ -22,9 +22,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Tmdb;
 /// </remarks>
 internal sealed class TmdbAccountListGapSource : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // A want-list is deliberate, so it is capped far above the 200 a community list gets.
-    private const int MaxGapsPerList = 1000;
-
     private readonly TmdbAccountClient _account;
     private readonly TmdbClient _tmdb;
     private readonly ILogger<TmdbAccountListGapSource> _logger;
@@ -93,17 +90,18 @@ internal sealed class TmdbAccountListGapSource : IGapSource, IDiscoverSource, IC
             kinds.Add(TmdbAccountListKind.Favorites);
         }
 
+        var maxTitles = GapScanLimits.PersonalList(context.Config);
         var done = 0;
         foreach (var kind in kinds)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             var movies = kind == TmdbAccountListKind.Favorites
-                ? await _account.GetFavoriteMoviesAsync(MaxGapsPerList, cancellationToken).ConfigureAwait(false)
-                : await _account.GetMovieWatchlistAsync(MaxGapsPerList, cancellationToken).ConfigureAwait(false);
+                ? await _account.GetFavoriteMoviesAsync(maxTitles, cancellationToken).ConfigureAwait(false)
+                : await _account.GetMovieWatchlistAsync(maxTitles, cancellationToken).ConfigureAwait(false);
             var series = kind == TmdbAccountListKind.Favorites
-                ? await _account.GetFavoriteSeriesAsync(MaxGapsPerList, cancellationToken).ConfigureAwait(false)
-                : await _account.GetSeriesWatchlistAsync(MaxGapsPerList, cancellationToken).ConfigureAwait(false);
+                ? await _account.GetFavoriteSeriesAsync(maxTitles, cancellationToken).ConfigureAwait(false)
+                : await _account.GetSeriesWatchlistAsync(maxTitles, cancellationToken).ConfigureAwait(false);
 
             if (movies is null && series is null)
             {
@@ -120,12 +118,12 @@ internal sealed class TmdbAccountListGapSource : IGapSource, IDiscoverSource, IC
                 movies?.Count ?? 0,
                 series?.Count ?? 0);
 
-            foreach (var gap in TmdbAccountListMapper.BuildMovies(movies ?? [], kind, context.Ownership, _tmdb.GetPosterUrl, MaxGapsPerList))
+            foreach (var gap in TmdbAccountListMapper.BuildMovies(movies ?? [], kind, context.Ownership, _tmdb.GetPosterUrl, maxTitles))
             {
                 yield return gap;
             }
 
-            foreach (var gap in TmdbAccountListMapper.BuildSeries(series ?? [], kind, context.Ownership, _tmdb.GetPosterUrl, MaxGapsPerList))
+            foreach (var gap in TmdbAccountListMapper.BuildSeries(series ?? [], kind, context.Ownership, _tmdb.GetPosterUrl, maxTitles))
             {
                 yield return gap;
             }

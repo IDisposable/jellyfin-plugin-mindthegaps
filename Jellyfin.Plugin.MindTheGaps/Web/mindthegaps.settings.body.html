@@ -81,6 +81,16 @@
                         </label>
                     </div>
                     <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="MaxAutoStudios">Auto-seed: max studios</label>
+                        <input id="MaxAutoStudios" name="MaxAutoStudios" type="number" is="emby-input" min="0" max="10000" />
+                        <div class="fieldDescription">Takes the studios you own the most from. 0 takes every studio that reaches the minimum below.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="MinOwnedForAutoStudio">Auto-seed: minimum owned titles per studio</label>
+                        <input id="MinOwnedForAutoStudio" name="MinOwnedForAutoStudio" type="number" is="emby-input" min="1" max="10000" />
+                        <div class="fieldDescription">A studio needs at least this many owned movies and series to be tracked.</div>
+                    </div>
+                    <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="cgStudioInput">Studios</label>
                         <div class="cgChipField" id="cgStudioField">
                             <div class="cgChipBox" id="cgStudioBox">
@@ -686,11 +696,8 @@
         </section>
         <section class="cgSection cgCollapsed" id="cgSecLimits">
             <h2 class="sectionTitle cgSectionHead"><button type="button" class="cgSectionToggle" aria-expanded="false">Limits</button></h2>
-            <div class="inputContainer">
-                <label class="inputLabel inputLabelUnfocused" for="MaxRelatedPerItem">Max related per item</label>
-                <input id="MaxRelatedPerItem" name="MaxRelatedPerItem" type="number" is="emby-input" min="0" max="100" />
-                <div class="fieldDescription">Caps how many similar titles each owned item contributes (recommended max 100).</div>
-            </div>
+            <div class="fieldDescription">After you lower a limit, gaps that are already on the report can stay there.</div>
+            <h3>Relevance</h3>
             <div class="inputContainer">
                 <label class="inputLabel inputLabelUnfocused" for="MinRecommendationVotes">Recommendations: minimum TMDB votes</label>
                 <input id="MinRecommendationVotes" name="MinRecommendationVotes" type="number" is="emby-input" min="0" max="100000" />
@@ -707,21 +714,6 @@
                 <div class="fieldDescription">Hides a TV acting credit spanning fewer episodes than this. One-episode credits are guest spots and talk-show appearances; 2 keeps recurring roles. 0 shows every credit.</div>
             </div>
             <div class="inputContainer">
-                <label class="inputLabel inputLabelUnfocused" for="MaxMissingEpisodesPerShow">Max missing episodes per show</label>
-                <input id="MaxMissingEpisodesPerShow" name="MaxMissingEpisodesPerShow" type="number" is="emby-input" min="0" max="10000" />
-                <div class="fieldDescription">Caps how many missing episodes are listed per show. 0 lists them all.</div>
-            </div>
-            <div class="inputContainer">
-                <label class="inputLabel inputLabelUnfocused" for="MaxGapsPerCuratedSet">Max unowned movies per curated set</label>
-                <input id="MaxGapsPerCuratedSet" name="MaxGapsPerCuratedSet" type="number" is="emby-input" min="0" max="100000" />
-                <div class="fieldDescription">Caps how many unowned movies each studio, keyword or TMDB list contributes. 0 lists them all. A studio or keyword reads at most its first 200 TMDB results; a TMDB list is read in full.</div>
-            </div>
-            <div class="inputContainer">
-                <label class="inputLabel inputLabelUnfocused" for="MaxFilmographyPeople">Max creators scanned per run</label>
-                <input id="MaxFilmographyPeople" name="MaxFilmographyPeople" type="number" is="emby-input" min="1" max="10000" />
-                <div class="fieldDescription">Filmography and recommendation scans rotate stalest-first within this cap, so coverage builds up over runs; raise this to cover a large cast and crew faster (each person is one cached TMDB lookup; recommended max 10000).</div>
-            </div>
-            <div class="inputContainer">
                 <label class="inputLabel inputLabelUnfocused" for="MinFilmographyVotes">Filmography: minimum TMDB votes</label>
                 <input id="MinFilmographyVotes" name="MinFilmographyVotes" type="number" is="emby-input" min="0" max="100000" />
                 <div class="fieldDescription">Keeps Creator works actionable on a large library: a cast credit must have at least this many TMDB votes to surface, which drops obscure and unreleased films. 0 shows everything; raise it (for example 500 or 1000) to trim to only well-known films.
@@ -731,6 +723,108 @@
                 <label class="inputLabel inputLabelUnfocused" for="MaxCastBillingOrder">Filmography: deepest cast billing</label>
                 <input id="MaxCastBillingOrder" name="MaxCastBillingOrder" type="number" is="emby-input" min="0" max="100" />
                 <div class="fieldDescription">Drops minor (deeply billed) acting roles, so a bit part is not counted as the person's work. 0 keeps any billing; for example 10 keeps only roles billed in the top 10. Does not affect directing/writing.</div>
+            </div>
+            <h3>Titles per source</h3>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxRelatedPerItem">Max related per item</label>
+                <input id="MaxRelatedPerItem" name="MaxRelatedPerItem" type="number" is="emby-input" min="0" max="100" />
+                <div class="fieldDescription">Caps how many similar titles each owned item contributes (recommended max 100).</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxMissingEpisodesPerShow">Max missing episodes per show</label>
+                <input id="MaxMissingEpisodesPerShow" name="MaxMissingEpisodesPerShow" type="number" is="emby-input" min="0" max="10000" />
+                <div class="fieldDescription">Caps how many missing episodes are listed per show. 0 lists them all.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxGapsPerCuratedSet">Max unowned movies per curated set</label>
+                <input id="MaxGapsPerCuratedSet" name="MaxGapsPerCuratedSet" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Caps how many unowned movies each studio, keyword or TMDB list contributes, and how many a studio page shows. 0 lists them all. For a studio or keyword, raise the next setting too; a TMDB list is always read in full.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxTmdbResultsPerSet">Max TMDB results read per studio, keyword or feed</label>
+                <input id="MaxTmdbResultsPerSet" name="MaxTmdbResultsPerSet" type="number" is="emby-input" min="0" max="10000" />
+                <div class="fieldDescription">Counts movies you own as well. 0 reads as many as TMDB serves (10000). Each 20 results are one request, also when a studio page opens.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxGapsPerDiscoverFeed">Max unowned movies per TMDB discover feed</label>
+                <input id="MaxGapsPerDiscoverFeed" name="MaxGapsPerDiscoverFeed" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Applies to each of Top Rated, Popular, Upcoming and Now Playing. 0 lists all that are read.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxGapsPerCommunityList">Max unowned titles per Trakt or MDBList list</label>
+                <input id="MaxGapsPerCommunityList" name="MaxGapsPerCommunityList" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Applies to each community list you picked, not to your watchlists. 0 lists them all.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxTitlesPerPersonalList">Max titles per watchlist or IMDb list</label>
+                <input id="MaxTitlesPerPersonalList" name="MaxTitlesPerPersonalList" type="number" is="emby-input" min="0" max="20000" />
+                <div class="fieldDescription">Applies to each watchlist, wantlist, favorites list, want-to-read shelf and IMDb list. On most of them, titles you own count as well. 0 takes up to 20000.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxGapsPerDiscogsSet">Max unowned albums per Discogs label or artist</label>
+                <input id="MaxGapsPerDiscogsSet" name="MaxGapsPerDiscogsSet" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">0 lists all that are read: the first 2000 releases of a label, the first 500 of an artist.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxBooksPerAuthor">Max unowned books per author</label>
+                <input id="MaxBooksPerAuthor" name="MaxBooksPerAuthor" type="number" is="emby-input" min="0" max="100" />
+                <div class="fieldDescription">0 lists all that are read, up to 100 works for each author.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxBooksPerSubject">Max books read per OpenLibrary subject</label>
+                <input id="MaxBooksPerSubject" name="MaxBooksPerSubject" type="number" is="emby-input" min="0" max="1000" />
+                <div class="fieldDescription">Counts books you own as well. 0 reads as many as OpenLibrary returns (1000).</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxCreditsPerPerson">Filmography: max unowned titles per creator</label>
+                <input id="MaxCreditsPerPerson" name="MaxCreditsPerPerson" type="number" is="emby-input" min="0" max="10000" />
+                <div class="fieldDescription">Caps how many titles a scan lists for one creator. 0 lists them all. Does not affect the person page.</div>
+            </div>
+            <h3>Work per run</h3>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxFilmographyPeople">Max creators scanned per run</label>
+                <input id="MaxFilmographyPeople" name="MaxFilmographyPeople" type="number" is="emby-input" min="1" max="10000" />
+                <div class="fieldDescription">The filmography scan rotates stalest-first within this cap, so coverage builds up over runs; raise this to cover a large cast and crew faster (each person is one cached TMDB lookup; recommended max 10000).</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxTraktPeoplePerRun">Trakt cross-check: max people per run</label>
+                <input id="MaxTraktPeoplePerRun" name="MaxTraktPeoplePerRun" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Rotates stalest-first, so later runs reach the rest. 0 checks everyone. Each person is about two Trakt requests, and Trakt allows 1000 in five minutes.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxImdbPeoplePerRun">IMDb people lists: max people per run</label>
+                <input id="MaxImdbPeoplePerRun" name="MaxImdbPeoplePerRun" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Rotates stalest-first, so later runs reach the rest. 0 scans everyone. Each person is two TMDB requests.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxSeriesPerRun">Max series checked per run</label>
+                <input id="MaxSeriesPerRun" name="MaxSeriesPerRun" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">How many series are compared with the episode providers. Rotates stalest-first. 0 checks every series.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxRecommendationSeedsPerRun">Recommendations: max owned titles used per run</label>
+                <input id="MaxRecommendationSeedsPerRun" name="MaxRecommendationSeedsPerRun" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Rotates stalest-first. 0 uses every movie and series. Each title is one TMDB request.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxMusicRecommendationSeedsPerRun">Music recommendations: max owned artists used per run</label>
+                <input id="MaxMusicRecommendationSeedsPerRun" name="MaxMusicRecommendationSeedsPerRun" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Rotates stalest-first. 0 uses every artist. Each artist is one ListenBrainz request.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxMusicArtistsPerRun">Music: max artists scanned per run</label>
+                <input id="MaxMusicArtistsPerRun" name="MaxMusicArtistsPerRun" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Applies to each music source. Rotates stalest-first, so later runs reach the rest. 0 scans every artist. MusicBrainz allows about one request a second, so a high limit makes a long scan.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxBookAuthorsPerRun">Books: max authors scanned per run</label>
+                <input id="MaxBookAuthorsPerRun" name="MaxBookAuthorsPerRun" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Rotates stalest-first, so later runs reach the rest. 0 scans every author. Each author is about two OpenLibrary requests.</div>
+            </div>
+            <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxAvailabilityLookupsPerRun">Where to watch: max titles looked up per pass</label>
+                <input id="MaxAvailabilityLookupsPerRun" name="MaxAvailabilityLookupsPerRun" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Applies to the report's "Look up where to watch" button. Press it again to continue. 0 looks up every title.</div>
             </div>
         </section>
         <div>

@@ -54,6 +54,20 @@ test('a closed section still loads and saves its fields', async ({ page }) => {
     await expect(page.locator('#MaxRelatedPerItem')).toHaveValue('42');
 });
 
+test('a limit of 0 is saved as no limit, and an emptied limit saves its default', async ({ page }) => {
+    await open(page, { MaxGapsPerCuratedSet: 1006, MaxGapsPerCommunityList: 200, MaxSeriesPerRun: 900 });
+    await expect(page.locator('#MaxGapsPerCuratedSet')).toHaveValue('1006');
+    await toggle(page, 'cgSecLimits').click();
+    await page.locator('#MaxGapsPerCommunityList').fill('0');
+    await page.locator('#MaxSeriesPerRun').fill('');
+    await page.locator('#MindTheGapsConfigForm button[type="submit"]').click();
+
+    await expect.poll(() => page.evaluate(() => window.__savedConfig && window.__savedConfig.MaxGapsPerCommunityList)).toBe(0);
+    const saved = await page.evaluate(() => window.__savedConfig);
+    expect(saved.MaxGapsPerCuratedSet).toBe(1006);
+    expect(saved.MaxSeriesPerRun).toBe(300);
+});
+
 test('search opens the closed section and provider group holding a match, and announces the count', async ({ page }) => {
     await open(page);
     expect(await sectionOpen(page, 'cgSecRegion')).toBe(false);

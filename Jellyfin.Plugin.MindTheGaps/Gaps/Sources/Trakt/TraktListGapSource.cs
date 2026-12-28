@@ -23,9 +23,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Trakt;
 /// </summary>
 internal sealed class TraktListGapSource : IGapSource, IDiscoverSource, IExploreSource, IConfiguredScopeSource
 {
-    // Cap a single list so a huge list does not flood the discovery feed.
-    private const int MaxGapsPerList = 200;
-
     private readonly TraktClient _trakt;
     private readonly ILogger<TraktListGapSource> _logger;
     private readonly IReadOnlyCollection<ExploreDescriptor> _exploreDescriptors;
@@ -132,7 +129,7 @@ internal sealed class TraktListGapSource : IGapSource, IDiscoverSource, IExplore
                 ?? string.Create(CultureInfo.InvariantCulture, $"Trakt {listId}");
             _logger.LogInformation("Trakt lists: list '{Name}' ({Id}) has {Count} items", name, listId, items.Count);
 
-            foreach (var gap in TraktListMapper.Build(listId, name, items, context.Ownership, MaxGapsPerList))
+            foreach (var gap in TraktListMapper.Build(listId, name, items, context.Ownership, GapScanLimits.OrNoLimit(context.Config.MaxGapsPerCommunityList)))
             {
                 yield return gap;
             }

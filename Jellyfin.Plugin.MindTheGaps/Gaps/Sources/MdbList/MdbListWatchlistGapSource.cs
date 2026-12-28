@@ -18,9 +18,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.MdbList;
 /// </summary>
 internal sealed class MdbListWatchlistGapSource : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // A watchlist is a deliberate list, so it is capped far above the 200 a community list gets.
-    private const int MaxGaps = 1000;
-
     private readonly MdbListClient _mdblist;
     private readonly ILogger<MdbListWatchlistGapSource> _logger;
 
@@ -87,7 +84,7 @@ internal sealed class MdbListWatchlistGapSource : IGapSource, IDiscoverSource, I
         _logger.LogInformation("MDBList watchlist: {Count} titles", items.Count);
         context.ReportProgress(0.5);
 
-        foreach (var gap in MdbListMapper.BuildWatchlist(items, context.Ownership, MaxGaps))
+        foreach (var gap in MdbListMapper.BuildWatchlist(items, context.Ownership, GapScanLimits.PersonalList(context.Config)))
         {
             yield return gap;
         }

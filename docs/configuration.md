@@ -45,14 +45,14 @@ Clearing a setting removes its gaps from the next report.
     Films land on Creator works in the Movies domain, series on Creator works in the Shows domain. People are scanned stalest-first in batches capped by **Max creators scanned per run**,
     so coverage accumulates over repeated runs.
 
-[^recommendations]: Can be noisy: this is discovery, not completion. Owned titles are used as seeds stalest-first, capped per run.
+[^recommendations]: Can be noisy: this is discovery, not completion. Owned titles are used as seeds stalest-first, capped by **Recommendations: max owned titles used per run**.
 
 [^music]:
     An artist you own an album by becomes a Set-completion "discography" (complete the collection); an artist you only own the odd track by becomes a Creator-works "artist works"
     (discover their wider catalog).
 
 [^music-recommendations]:
-    Keyless. Only owned artists with a MusicBrainz id are used, up to 100 a scan, stalest first, so coverage accumulates over repeated runs. Each lists up to **Max related per item**
+    Keyless. Only owned artists with a MusicBrainz id are used, capped by **Music recommendations: max owned artists used per run**, stalest first, so coverage accumulates over repeated runs. Each lists up to **Max related per item**
     similar artists; an artist several of yours suggest is one row with every one of them as its source.
 
 [^books]: Known rough edges: missing publish years and duplicate titles. A book is matched by its OpenLibrary work id ("OL45804W"), which you can enter or correct in the book's metadata editor: the plugin adds an OpenLibrary field there, and steps aside for another installed plugin that provides one. An author's bibliography is read by the OpenLibrary author key ("OL23919A") on the author's own metadata editor when it is set, else by the author of the book's work, else by the author's name; set the key when the name finds the wrong namesake.
@@ -122,19 +122,21 @@ nothing to read. Where clearing does something more specific, the setting's foot
 TMDB is always on for the core sources (it powers collections, people, recommendations, and
 availability); everything below is opt-in.
 
-| Setting                                     | Default              | Effect                                                                                                                                            |
-| ------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Track curated sets**                      | Off                  | Treats the studios and keywords below as sets to complete: lists films from those TMDB companies and keywords you do not own.[^curatedsets]       |
-| **Auto-seed studios from your library**     | Off                  | Tracks the studios most common across your owned movies and series without you picking anything.[^autoseed]                                       |
-| **Studios**                                 | Empty                | Search TheMovieDb for a studio and pick a match; each becomes a removable chip.[^studios]                                                         |
-| **Keywords**                                | Empty                | Search TheMovieDb for a keyword (a theme or motif) and pick a match; each becomes a chip.[^keywords]                                              |
-| **Discover unowned movies from TMDB lists** | Off                  | Surfaces the unowned movies from the TMDB lists named below.[^tmdblists]                                                                          |
-| **TMDB lists**                              | Empty                | Paste a list's id or its `themoviedb.org/list/...` URL and press Enter; each becomes a chip named once resolved.[^tmdblistids]                    |
-| **TMDB discover feeds**                     | Off                  | Four independent toggles for TMDB's own Top Rated, Popular, Upcoming and Now Playing feeds; each surfaces its unowned movies on Discover.[^feeds] |
-| **Scan TMDB watchlist**                     | Off                  | Surfaces the unowned movies and shows on the connected TheMovieDb account's watchlist.[^tmdbwatchlist]                                            |
-| **Also read TMDB favorites**                | Off                  | Reads the account's favorites as well as its watchlist.[^tmdbfavorites]                                                                           |
-| **TMDB API key**                            | Empty (built-in key) | Uses your own TMDB v3 key, so lookups draw on your request budget instead of the shared default.[^tmdbkey]                                        |
-| **TMDB account**                            | Empty                | Connected with a two-step button: step one opens themoviedb.org to approve, step two finishes in the dashboard.[^tmdbaccount]                     |
+| Setting                                        | Default              | Effect                                                                                                                                            |
+| ---------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Track curated sets**                         | Off                  | Treats the studios and keywords below as sets to complete: lists films from those TMDB companies and keywords you do not own.[^curatedsets]       |
+| **Auto-seed studios from your library**        | Off                  | Tracks the studios most common across your owned movies and series without you picking anything.[^autoseed]                                       |
+| **Auto-seed: max studios**                     | 20                   | Caps how many studios auto-seed tracks, most-owned first. `0` takes every studio that reaches the minimum below.                                  |
+| **Auto-seed: minimum owned titles per studio** | 3                    | A studio needs at least this many owned movies and series to be tracked.                                                                          |
+| **Studios**                                    | Empty                | Search TheMovieDb for a studio and pick a match; each becomes a removable chip.[^studios]                                                         |
+| **Keywords**                                   | Empty                | Search TheMovieDb for a keyword (a theme or motif) and pick a match; each becomes a chip.[^keywords]                                              |
+| **Discover unowned movies from TMDB lists**    | Off                  | Surfaces the unowned movies from the TMDB lists named below.[^tmdblists]                                                                          |
+| **TMDB lists**                                 | Empty                | Paste a list's id or its `themoviedb.org/list/...` URL and press Enter; each becomes a chip named once resolved.[^tmdblistids]                    |
+| **TMDB discover feeds**                        | Off                  | Four independent toggles for TMDB's own Top Rated, Popular, Upcoming and Now Playing feeds; each surfaces its unowned movies on Discover.[^feeds] |
+| **Scan TMDB watchlist**                        | Off                  | Surfaces the unowned movies and shows on the connected TheMovieDb account's watchlist.[^tmdbwatchlist]                                            |
+| **Also read TMDB favorites**                   | Off                  | Reads the account's favorites as well as its watchlist.[^tmdbfavorites]                                                                           |
+| **TMDB API key**                               | Empty (built-in key) | Uses your own TMDB v3 key, so lookups draw on your request budget instead of the shared default.[^tmdbkey]                                        |
+| **TMDB account**                               | Empty                | Connected with a two-step button: step one opens themoviedb.org to approve, step two finishes in the dashboard.[^tmdbaccount]                     |
 
 [^curatedsets]: Clearing it ignores the curated studios, keywords, and auto-seed below.
 
@@ -273,7 +275,7 @@ Keyless: IMDb's own API serves any list its owner has published, no credential n
 
 [^imdbpeople]:
     An IMDb list holds either titles or people, and IMDb says which; a people list is read as a filmography seed instead of a discovery list. This is the only creator
-    source not seeded from your library, so it is what tracks a director you own nothing by. One people list is many filmographies, so at most 50 people per list are followed per scan;
+    source not seeded from your library, so it is what tracks a director you own nothing by. One people list is many filmographies, so each scan follows at most **IMDb people lists: max people per run**, stalest first;
     the Creator works relevance floors (minimum votes, cast billing) still apply, and a creator you mute from the report stays muted. Cleared, people lists in the field are skipped;
     titles lists are unaffected.
 
@@ -393,19 +395,55 @@ A rejected Radarr, Sonarr, or Jellyseerr request shows that service's own valida
 
 ![Limits settings](screenshots/config-limits.png)
 
-These bound how much each scan produces, so one prolific show or a huge cast does not flood the list.
+These bound how much each scan produces, so one prolific show or a huge cast does not flood the list. After
+you lower a limit, gaps already on the report can stay there. An emptied field saves 0 under Relevance, and its
+default under the other two headings.
+
+### Relevance
 
 | Setting                                      | Default | Effect                                                                                                                         |
 | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Max related per item**                     | 20      | Caps how many "similar" titles each owned item contributes to recommendations.                                                 |
 | **Recommendations: minimum TMDB votes**      | 100     | A recommended ("similar") title must have at least this many TMDB votes to surface, trimming the obscure long tail.[^recvotes] |
 | **Person page: minimum TMDB votes**          | 0       | Hides a movie credit on a filmography scan with fewer TMDB votes than this.[^personvotes]                                      |
 | **Person page: minimum episodes for a show** | 2       | Hides a TV acting credit spanning fewer episodes than this.[^personepisodes]                                                   |
-| **Max missing episodes per show**            | 200     | Caps missing episodes listed per show. `0` lists them all.                                                                     |
-| **Max unowned movies per curated set**       | 150     | Caps unowned movies listed per studio, keyword or TMDB list. `0` lists them all.[^curatedcap]                                  |
-| **Max creators scanned per run**             | 1000    | Caps how many owned people have their filmography scanned per run.[^maxpeople]                                                 |
 | **Filmography: minimum TMDB votes**          | 100     | A cast credit must have at least this many TMDB votes to surface as a Creator works gap.[^filmvotes]                           |
 | **Filmography: deepest cast billing**        | 0 (any) | Drops minor (deeply billed) acting roles so a bit part is not counted as the person's work.[^billing]                          |
+
+### Titles per source
+
+`0` means no limit, up to what the plugin or the provider reads.
+
+| Setting                                               | Default | Effect                                                                                                                          |
+| ----------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Max related per item**                              | 20      | Caps how many "similar" titles each owned item contributes to recommendations. `0` acts as 1.                                   |
+| **Max missing episodes per show**                     | 200     | Caps missing episodes listed per show.                                                                                          |
+| **Max unowned movies per curated set**                | 150     | Caps unowned movies listed per studio, keyword or TMDB list, and shown on a studio page.[^curatedcap]                           |
+| **Max TMDB results read per studio, keyword or feed** | 200     | Caps how many movies are read, owned ones included. TMDB serves at most 10000.[^tmdbresults]                                    |
+| **Max unowned movies per TMDB discover feed**         | 150     | Caps unowned movies listed for each of Top Rated, Popular, Upcoming and Now Playing.[^curatedcap]                               |
+| **Max unowned titles per Trakt or MDBList list**      | 200     | Caps unowned titles listed per community list. Does not apply to a watchlist.                                                   |
+| **Max titles per watchlist or IMDb list**             | 1000    | Caps titles taken from each watchlist, wantlist, favorites list, want-to-read shelf and IMDb list, 20000 at most.[^personalcap] |
+| **Max unowned albums per Discogs label or artist**    | 150     | Caps unowned albums listed. The plugin reads the first 2000 releases of a label and the first 500 of an artist.                 |
+| **Max unowned books per author**                      | 20      | Caps unowned books listed per author. The plugin reads up to 100 works for each author.                                         |
+| **Max books read per OpenLibrary subject**            | 200     | Caps books read per subject, owned ones included. OpenLibrary returns at most 1000.                                             |
+| **Filmography: max unowned titles per creator**       | 100     | Caps titles a scan lists for one creator. Does not apply to the person page.                                                    |
+
+### Work per run
+
+Each run takes the items scanned longest ago first, so later runs reach the rest, and the gaps already found
+stay on the report. `0` scans everything in one run, except for **Max creators scanned per run**, where it
+means the default.
+
+| Setting                                                   | Default | Effect                                                                                                                      |
+| --------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Max creators scanned per run**                          | 1000    | Caps how many owned people have their filmography scanned.[^maxpeople]                                                      |
+| **Trakt cross-check: max people per run**                 | 200     | Caps the Trakt filmography cross-check. Each person is about two requests; Trakt allows 1000 in five minutes.               |
+| **IMDb people lists: max people per run**                 | 50      | Caps how many people from IMDb people lists are scanned. Each person is two TMDB requests.                                  |
+| **Max series checked per run**                            | 300     | Caps how many series are compared with the episode providers.                                                               |
+| **Recommendations: max owned titles used per run**        | 200     | Caps how many movies and series are used to find similar titles.                                                            |
+| **Music recommendations: max owned artists used per run** | 100     | Caps how many artists are used to find similar artists.                                                                     |
+| **Music: max artists scanned per run**                    | 200     | Caps the artists each music source scans. MusicBrainz allows about one request a second, so a high limit makes a long scan. |
+| **Books: max authors scanned per run**                    | 100     | Caps the authors whose bibliography is scanned. Each author is about two requests.                                          |
+| **Where to watch: max titles looked up per pass**         | 1000    | Caps one press of **Look up where to watch**. Press it again to continue.                                                   |
 
 [^recvotes]: `0` shows everything; raise it (for example 500 or 1000) to keep only well-known suggestions.
 
@@ -415,7 +453,11 @@ These bound how much each scan produces, so one prolific show or a huge cast doe
 
 [^personepisodes]: One-episode credits are guest spots and talk-show appearances; `2` keeps recurring roles. `0` shows every credit.
 
-[^curatedcap]: A studio or keyword reads at most its first 200 TMDB results, so a value above that changes nothing for them. A TMDB list is read in full.
+[^curatedcap]: A studio, keyword or feed cannot list more than **Max TMDB results read per studio, keyword or feed**, so raise both. A TMDB list is always read in full.
+
+[^tmdbresults]: Each 20 results are one request, also when a studio page opens in Jellyfin Web, so a high value makes that page slower.
+
+[^personalcap]: On most lists, titles you own count toward the limit.
 
 [^maxpeople]:
     People are scanned stalest-first (never-scanned first, then longest-ago), so a lower cap still eventually covers everyone over successive runs; raise it to cover a large cast
@@ -438,7 +480,7 @@ source you have since taken out of the settings: a keyword or company id you del
 or a whole source you turned off, such as the Trakt watchlist. It only reads your settings and makes no
 network call. Every scan does the same thing automatically, so the button is for cleaning up right after an
 edit without waiting for the next scan. Sources that rotate through your library (creators, series
-content, recommendations) are not pruned this way.
+content, artists, authors, recommendations) are not pruned this way.
 
 ## Web UI
 
@@ -603,99 +645,117 @@ on the report to apply changes immediately, or let the scheduled task pick them 
 
 The key each setting has in the plugin's configuration file, sorted by setting name.
 
-| Setting                                                        | Key                           | Section                                          |
-| -------------------------------------------------------------- | ----------------------------- | ------------------------------------------------ |
-| Also read JustWatch likes                                      | `ScanJustWatchLikes`          | [JustWatch](#justwatch)                          |
-| Also read TMDB favorites                                       | `ScanTmdbFavorites`           | [TMDB](#tmdb)                                    |
-| Auto-seed studios from your library                            | `AutoSeedStudios`             | [TMDB](#tmdb)                                    |
-| Availability ("where to watch")                                | `IncludeAvailability`         | [Where to watch](#where-to-watch)                |
-| Availability cache (hours)                                     | `AvailabilityCacheHours`      | [Where to watch](#where-to-watch)                |
-| Books (author bibliographies)                                  | `ScanBooks`                   | [What to scan](#what-to-scan)                    |
-| Collections / franchises                                       | `ScanCollections`             | [What to scan](#what-to-scan)                    |
-| Complete books from OpenLibrary subjects                       | `ScanCuratedBooks`            | [OpenLibrary](#openlibrary)                      |
-| Country code                                                   | `MetadataCountryCode`         | [Region](#region)                                |
-| Detailed API logging                                           | `DetailedApiLogging`          | [Diagnostics](#diagnostics)                      |
-| Discogs labels                                                 | `DiscogsLabelIds`             | [Discogs](#discogs)                              |
-| Discogs token                                                  | `DiscogsToken`                | [Discogs](#discogs)                              |
-| Discogs username                                               | `DiscogsUsername`             | [Discogs](#discogs)                              |
-| Discover unowned movies from TMDB lists                        | `ScanTmdbLists`               | [TMDB](#tmdb)                                    |
-| Everyone's watchlist                                           | `ScanEveryoneWatchlist`       | [What to scan](#what-to-scan)                    |
-| Filmography: deepest cast billing                              | `MaxCastBillingOrder`         | [Limits](#limits)                                |
-| Filmography: minimum TMDB votes                                | `MinFilmographyVotes`         | [Limits](#limits)                                |
-| Follow IMDb people lists                                       | `ScanImdbPeopleLists`         | [IMDb](#imdb)                                    |
-| Home Discover row: max titles                                  | `HomeRowSize`                 | [Web UI](#web-ui)                                |
-| Home screen: "Discover: not in your library" row               | `HomeDiscoverPlacement`       | [Web UI](#web-ui)                                |
-| Home screen: "Want to watch" row                               | `HomeWantedPlacement`         | [Web UI](#web-ui)                                |
-| Image cache size (MB)                                          | `ImageCacheMaxMegabytes`      | [Images](#images)                                |
-| IMDb watchlists and lists                                      | `ImdbListIds`                 | [IMDb](#imdb)                                    |
-| Item pages: more you don't have                                | `ItemPagePlacement`           | [Web UI](#web-ui)                                |
-| Jellyseerr/Overseerr API key                                   | `SeerrApiKey`                 | [Acquisition stack](#acquisition-stack-optional) |
-| Jellyseerr/Overseerr URL                                       | `SeerrUrl`                    | [Acquisition stack](#acquisition-stack-optional) |
-| JustWatch token                                                | `JustWatchToken`              | [JustWatch](#justwatch)                          |
-| Keep the pages' images on this server                          | `ImageCacheEnabled`           | [Images](#images)                                |
-| Keywords                                                       | `CuratedKeywordIds`           | [TMDB](#tmdb)                                    |
-| Language                                                       | `MetadataLanguage`            | [Region](#region)                                |
-| Max creators scanned per run                                   | `MaxFilmographyPeople`        | [Limits](#limits)                                |
-| Max missing episodes per show                                  | `MaxMissingEpisodesPerShow`   | [Limits](#limits)                                |
-| Max related per item                                           | `MaxRelatedPerItem`           | [Limits](#limits)                                |
-| Max unowned movies per curated set                             | `MaxGapsPerCuratedSet`        | [Limits](#limits)                                |
-| MDBList API key                                                | `MdbListApiKey`               | [MDBList](#mdblist)                              |
-| MDBList lists                                                  | `MdbListListIds`              | [MDBList](#mdblist)                              |
-| MDBList lists: Public toggle                                   | `MdbListPublicListIds`        | [MDBList](#mdblist)                              |
-| Music (artist discographies)                                   | `ScanMusic`                   | [What to scan](#what-to-scan)                    |
-| Music recommendations (similar artists)                        | `ScanMusicRecommendations`    | [What to scan](#what-to-scan)                    |
-| OpenLibrary subjects                                           | `CuratedOpenLibrarySubjects`  | [OpenLibrary](#openlibrary)                      |
-| OpenLibrary username                                           | `OpenLibraryUsername`         | [OpenLibrary](#openlibrary)                      |
-| People (filmographies)                                         | `ScanPeople`                  | [What to scan](#what-to-scan)                    |
-| Person page: minimum episodes for a show                       | `PersonPageMinEpisodes`       | [Limits](#limits)                                |
-| Person page: minimum TMDB votes                                | `PersonPageMinVotes`          | [Limits](#limits)                                |
-| Person pages: "Missing from your library"                      | `PersonPagePlacement`         | [Web UI](#web-ui)                                |
-| Radarr API key                                                 | `RadarrApiKey`                | [Acquisition stack](#acquisition-stack-optional) |
-| Radarr quality profile id                                      | `RadarrQualityProfileId`      | [Acquisition stack](#acquisition-stack-optional) |
-| Radarr root folder                                             | `RadarrRootFolderPath`        | [Acquisition stack](#acquisition-stack-optional) |
-| Radarr URL                                                     | `RadarrUrl`                   | [Acquisition stack](#acquisition-stack-optional) |
-| Recommendations (similar titles)                               | `ScanRecommendations`         | [What to scan](#what-to-scan)                    |
-| Recommendations: minimum TMDB votes                            | `MinRecommendationVotes`      | [Limits](#limits)                                |
-| Scan Discogs wantlist                                          | `ScanDiscogsWantlist`         | [Discogs](#discogs)                              |
-| Scan IMDb lists                                                | `ScanImdbLists`               | [IMDb](#imdb)                                    |
-| Scan JustWatch watchlist                                       | `ScanJustWatchLists`          | [JustWatch](#justwatch)                          |
-| Scan MDBList community lists                                   | `ScanMdbList`                 | [MDBList](#mdblist)                              |
-| Scan MDBList watchlist                                         | `ScanMdbListWatchlist`        | [MDBList](#mdblist)                              |
-| Scan OpenLibrary want to read                                  | `ScanOpenLibraryWantToRead`   | [OpenLibrary](#openlibrary)                      |
-| Scan TheTVDB favorites                                         | `ScanTvdbFavorites`           | [TheTVDB](#thetvdb)                              |
-| Scan TMDB watchlist                                            | `ScanTmdbWatchlist`           | [TMDB](#tmdb)                                    |
-| Scan Trakt lists                                               | `ScanTraktLists`              | [Trakt](#trakt)                                  |
-| Scan Trakt watchlist                                           | `ScanTraktWatchlist`          | [Trakt](#trakt)                                  |
-| Series (missing seasons / episodes)                            | `ScanSeries`                  | [What to scan](#what-to-scan)                    |
-| Show the surfaces in Jellyfin Web                              | `WebUiEnabled`                | [Web UI](#web-ui)                                |
-| Sonarr API key                                                 | `SonarrApiKey`                | [Acquisition stack](#acquisition-stack-optional) |
-| Sonarr monitor                                                 | `SonarrMonitor`               | [Acquisition stack](#acquisition-stack-optional) |
-| Sonarr quality profile id                                      | `SonarrQualityProfileId`      | [Acquisition stack](#acquisition-stack-optional) |
-| Sonarr root folder                                             | `SonarrRootFolderPath`        | [Acquisition stack](#acquisition-stack-optional) |
-| Sonarr URL                                                     | `SonarrUrl`                   | [Acquisition stack](#acquisition-stack-optional) |
-| Studio pages: "Missing from this studio"                       | `StudioPagePlacement`         | [Web UI](#web-ui)                                |
-| Studios                                                        | `CuratedCompanyIds`           | [TMDB](#tmdb)                                    |
-| TheTVDB API key                                                | `TvdbApiKey`                  | [TheTVDB](#thetvdb)                              |
-| TheTVDB subscriber PIN                                         | `TvdbPin`                     | [TheTVDB](#thetvdb)                              |
-| TMDB account                                                   | `TmdbSessionId`               | [TMDB](#tmdb)                                    |
-| TMDB API key                                                   | `TmdbApiKey`                  | [TMDB](#tmdb)                                    |
-| TMDB discover feeds: Now Playing                               | `ScanTmdbNowPlaying`          | [TMDB](#tmdb)                                    |
-| TMDB discover feeds: Popular                                   | `ScanTmdbPopular`             | [TMDB](#tmdb)                                    |
-| TMDB discover feeds: Top Rated                                 | `ScanTmdbTopRated`            | [TMDB](#tmdb)                                    |
-| TMDB discover feeds: Upcoming                                  | `ScanTmdbUpcoming`            | [TMDB](#tmdb)                                    |
-| TMDB lists                                                     | `CuratedTmdbListIds`          | [TMDB](#tmdb)                                    |
-| Track curated sets                                             | `ScanCuratedSets`             | [TMDB](#tmdb)                                    |
-| Trakt client id                                                | `TraktClientId`               | [Trakt](#trakt)                                  |
-| Trakt cross-check                                              | `TraktEnabled`                | [Trakt](#trakt)                                  |
-| Trakt lists                                                    | `CuratedTraktListIds`         | [Trakt](#trakt)                                  |
-| Trakt username                                                 | `TraktUsername`               | [Trakt](#trakt)                                  |
-| Use Discogs to complete record labels and artist discographies | `ScanDiscogs`                 | [Discogs](#discogs)                              |
-| Want to watch                                                  | `WantToWatchEnabled`          | [Web UI](#web-ui)                                |
-| Want to watch: move arrived titles into a playlist             | `WantToWatchPlaylistEnabled`  | [Web UI](#web-ui)                                |
-| Want to watch: playlist name                                   | `WantToWatchPlaylistName`     | [Web UI](#web-ui)                                |
-| Want to watch: include owned titles in the home row            | `WantToWatchRowIncludesOwned` | [Web UI](#web-ui)                                |
-| Want to watch: take titles off once watched                    | `WantToWatchRemoveWatched`    | [Web UI](#web-ui)                                |
-| Want to watch: bookmark button on movie and series pages       | `WantToWatchDetailBookmark`   | [Web UI](#web-ui)                                |
-| Not interested: let each user hide titles from their own pages | `NotInterestedEnabled`        | [Web UI](#web-ui)                                |
-| Web search URL template                                        | `SearchUrlTemplate`           | [Links](#links)                                  |
-| Webhook URL                                                    | `WebhookUrl`                  | [Links](#links)                                  |
+| Setting                                                        | Key                                 | Section                                          |
+| -------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------ |
+| Also read JustWatch likes                                      | `ScanJustWatchLikes`                | [JustWatch](#justwatch)                          |
+| Also read TMDB favorites                                       | `ScanTmdbFavorites`                 | [TMDB](#tmdb)                                    |
+| Auto-seed studios from your library                            | `AutoSeedStudios`                   | [TMDB](#tmdb)                                    |
+| Auto-seed: max studios                                         | `MaxAutoStudios`                    | [TMDB](#tmdb)                                    |
+| Auto-seed: minimum owned titles per studio                     | `MinOwnedForAutoStudio`             | [TMDB](#tmdb)                                    |
+| Availability ("where to watch")                                | `IncludeAvailability`               | [Where to watch](#where-to-watch)                |
+| Availability cache (hours)                                     | `AvailabilityCacheHours`            | [Where to watch](#where-to-watch)                |
+| Books (author bibliographies)                                  | `ScanBooks`                         | [What to scan](#what-to-scan)                    |
+| Books: max authors scanned per run                             | `MaxBookAuthorsPerRun`              | [Limits](#limits)                                |
+| Collections / franchises                                       | `ScanCollections`                   | [What to scan](#what-to-scan)                    |
+| Complete books from OpenLibrary subjects                       | `ScanCuratedBooks`                  | [OpenLibrary](#openlibrary)                      |
+| Country code                                                   | `MetadataCountryCode`               | [Region](#region)                                |
+| Detailed API logging                                           | `DetailedApiLogging`                | [Diagnostics](#diagnostics)                      |
+| Discogs labels                                                 | `DiscogsLabelIds`                   | [Discogs](#discogs)                              |
+| Discogs token                                                  | `DiscogsToken`                      | [Discogs](#discogs)                              |
+| Discogs username                                               | `DiscogsUsername`                   | [Discogs](#discogs)                              |
+| Discover unowned movies from TMDB lists                        | `ScanTmdbLists`                     | [TMDB](#tmdb)                                    |
+| Everyone's watchlist                                           | `ScanEveryoneWatchlist`             | [What to scan](#what-to-scan)                    |
+| Filmography: deepest cast billing                              | `MaxCastBillingOrder`               | [Limits](#limits)                                |
+| Filmography: max unowned titles per creator                    | `MaxCreditsPerPerson`               | [Limits](#limits)                                |
+| Filmography: minimum TMDB votes                                | `MinFilmographyVotes`               | [Limits](#limits)                                |
+| Follow IMDb people lists                                       | `ScanImdbPeopleLists`               | [IMDb](#imdb)                                    |
+| Home Discover row: max titles                                  | `HomeRowSize`                       | [Web UI](#web-ui)                                |
+| Home screen: "Discover: not in your library" row               | `HomeDiscoverPlacement`             | [Web UI](#web-ui)                                |
+| Home screen: "Want to watch" row                               | `HomeWantedPlacement`               | [Web UI](#web-ui)                                |
+| Image cache size (MB)                                          | `ImageCacheMaxMegabytes`            | [Images](#images)                                |
+| IMDb people lists: max people per run                          | `MaxImdbPeoplePerRun`               | [Limits](#limits)                                |
+| IMDb watchlists and lists                                      | `ImdbListIds`                       | [IMDb](#imdb)                                    |
+| Item pages: more you don't have                                | `ItemPagePlacement`                 | [Web UI](#web-ui)                                |
+| Jellyseerr/Overseerr API key                                   | `SeerrApiKey`                       | [Acquisition stack](#acquisition-stack-optional) |
+| Jellyseerr/Overseerr URL                                       | `SeerrUrl`                          | [Acquisition stack](#acquisition-stack-optional) |
+| JustWatch token                                                | `JustWatchToken`                    | [JustWatch](#justwatch)                          |
+| Keep the pages' images on this server                          | `ImageCacheEnabled`                 | [Images](#images)                                |
+| Keywords                                                       | `CuratedKeywordIds`                 | [TMDB](#tmdb)                                    |
+| Language                                                       | `MetadataLanguage`                  | [Region](#region)                                |
+| Max books read per OpenLibrary subject                         | `MaxBooksPerSubject`                | [Limits](#limits)                                |
+| Max creators scanned per run                                   | `MaxFilmographyPeople`              | [Limits](#limits)                                |
+| Max missing episodes per show                                  | `MaxMissingEpisodesPerShow`         | [Limits](#limits)                                |
+| Max related per item                                           | `MaxRelatedPerItem`                 | [Limits](#limits)                                |
+| Max series checked per run                                     | `MaxSeriesPerRun`                   | [Limits](#limits)                                |
+| Max titles per watchlist or IMDb list                          | `MaxTitlesPerPersonalList`          | [Limits](#limits)                                |
+| Max TMDB results read per studio, keyword or feed              | `MaxTmdbResultsPerSet`              | [Limits](#limits)                                |
+| Max unowned albums per Discogs label or artist                 | `MaxGapsPerDiscogsSet`              | [Limits](#limits)                                |
+| Max unowned books per author                                   | `MaxBooksPerAuthor`                 | [Limits](#limits)                                |
+| Max unowned movies per curated set                             | `MaxGapsPerCuratedSet`              | [Limits](#limits)                                |
+| Max unowned movies per TMDB discover feed                      | `MaxGapsPerDiscoverFeed`            | [Limits](#limits)                                |
+| Max unowned titles per Trakt or MDBList list                   | `MaxGapsPerCommunityList`           | [Limits](#limits)                                |
+| MDBList API key                                                | `MdbListApiKey`                     | [MDBList](#mdblist)                              |
+| MDBList lists                                                  | `MdbListListIds`                    | [MDBList](#mdblist)                              |
+| MDBList lists: Public toggle                                   | `MdbListPublicListIds`              | [MDBList](#mdblist)                              |
+| Music (artist discographies)                                   | `ScanMusic`                         | [What to scan](#what-to-scan)                    |
+| Music recommendations (similar artists)                        | `ScanMusicRecommendations`          | [What to scan](#what-to-scan)                    |
+| Music recommendations: max owned artists used per run          | `MaxMusicRecommendationSeedsPerRun` | [Limits](#limits)                                |
+| Music: max artists scanned per run                             | `MaxMusicArtistsPerRun`             | [Limits](#limits)                                |
+| OpenLibrary subjects                                           | `CuratedOpenLibrarySubjects`        | [OpenLibrary](#openlibrary)                      |
+| OpenLibrary username                                           | `OpenLibraryUsername`               | [OpenLibrary](#openlibrary)                      |
+| People (filmographies)                                         | `ScanPeople`                        | [What to scan](#what-to-scan)                    |
+| Person page: minimum episodes for a show                       | `PersonPageMinEpisodes`             | [Limits](#limits)                                |
+| Person page: minimum TMDB votes                                | `PersonPageMinVotes`                | [Limits](#limits)                                |
+| Person pages: "Missing from your library"                      | `PersonPagePlacement`               | [Web UI](#web-ui)                                |
+| Radarr API key                                                 | `RadarrApiKey`                      | [Acquisition stack](#acquisition-stack-optional) |
+| Radarr quality profile id                                      | `RadarrQualityProfileId`            | [Acquisition stack](#acquisition-stack-optional) |
+| Radarr root folder                                             | `RadarrRootFolderPath`              | [Acquisition stack](#acquisition-stack-optional) |
+| Radarr URL                                                     | `RadarrUrl`                         | [Acquisition stack](#acquisition-stack-optional) |
+| Recommendations (similar titles)                               | `ScanRecommendations`               | [What to scan](#what-to-scan)                    |
+| Recommendations: max owned titles used per run                 | `MaxRecommendationSeedsPerRun`      | [Limits](#limits)                                |
+| Recommendations: minimum TMDB votes                            | `MinRecommendationVotes`            | [Limits](#limits)                                |
+| Scan Discogs wantlist                                          | `ScanDiscogsWantlist`               | [Discogs](#discogs)                              |
+| Scan IMDb lists                                                | `ScanImdbLists`                     | [IMDb](#imdb)                                    |
+| Scan JustWatch watchlist                                       | `ScanJustWatchLists`                | [JustWatch](#justwatch)                          |
+| Scan MDBList community lists                                   | `ScanMdbList`                       | [MDBList](#mdblist)                              |
+| Scan MDBList watchlist                                         | `ScanMdbListWatchlist`              | [MDBList](#mdblist)                              |
+| Scan OpenLibrary want to read                                  | `ScanOpenLibraryWantToRead`         | [OpenLibrary](#openlibrary)                      |
+| Scan TheTVDB favorites                                         | `ScanTvdbFavorites`                 | [TheTVDB](#thetvdb)                              |
+| Scan TMDB watchlist                                            | `ScanTmdbWatchlist`                 | [TMDB](#tmdb)                                    |
+| Scan Trakt lists                                               | `ScanTraktLists`                    | [Trakt](#trakt)                                  |
+| Scan Trakt watchlist                                           | `ScanTraktWatchlist`                | [Trakt](#trakt)                                  |
+| Series (missing seasons / episodes)                            | `ScanSeries`                        | [What to scan](#what-to-scan)                    |
+| Show the surfaces in Jellyfin Web                              | `WebUiEnabled`                      | [Web UI](#web-ui)                                |
+| Sonarr API key                                                 | `SonarrApiKey`                      | [Acquisition stack](#acquisition-stack-optional) |
+| Sonarr monitor                                                 | `SonarrMonitor`                     | [Acquisition stack](#acquisition-stack-optional) |
+| Sonarr quality profile id                                      | `SonarrQualityProfileId`            | [Acquisition stack](#acquisition-stack-optional) |
+| Sonarr root folder                                             | `SonarrRootFolderPath`              | [Acquisition stack](#acquisition-stack-optional) |
+| Sonarr URL                                                     | `SonarrUrl`                         | [Acquisition stack](#acquisition-stack-optional) |
+| Studio pages: "Missing from this studio"                       | `StudioPagePlacement`               | [Web UI](#web-ui)                                |
+| Studios                                                        | `CuratedCompanyIds`                 | [TMDB](#tmdb)                                    |
+| TheTVDB API key                                                | `TvdbApiKey`                        | [TheTVDB](#thetvdb)                              |
+| TheTVDB subscriber PIN                                         | `TvdbPin`                           | [TheTVDB](#thetvdb)                              |
+| TMDB account                                                   | `TmdbSessionId`                     | [TMDB](#tmdb)                                    |
+| TMDB API key                                                   | `TmdbApiKey`                        | [TMDB](#tmdb)                                    |
+| TMDB discover feeds: Now Playing                               | `ScanTmdbNowPlaying`                | [TMDB](#tmdb)                                    |
+| TMDB discover feeds: Popular                                   | `ScanTmdbPopular`                   | [TMDB](#tmdb)                                    |
+| TMDB discover feeds: Top Rated                                 | `ScanTmdbTopRated`                  | [TMDB](#tmdb)                                    |
+| TMDB discover feeds: Upcoming                                  | `ScanTmdbUpcoming`                  | [TMDB](#tmdb)                                    |
+| TMDB lists                                                     | `CuratedTmdbListIds`                | [TMDB](#tmdb)                                    |
+| Track curated sets                                             | `ScanCuratedSets`                   | [TMDB](#tmdb)                                    |
+| Trakt client id                                                | `TraktClientId`                     | [Trakt](#trakt)                                  |
+| Trakt cross-check                                              | `TraktEnabled`                      | [Trakt](#trakt)                                  |
+| Trakt cross-check: max people per run                          | `MaxTraktPeoplePerRun`              | [Limits](#limits)                                |
+| Trakt lists                                                    | `CuratedTraktListIds`               | [Trakt](#trakt)                                  |
+| Trakt username                                                 | `TraktUsername`                     | [Trakt](#trakt)                                  |
+| Use Discogs to complete record labels and artist discographies | `ScanDiscogs`                       | [Discogs](#discogs)                              |
+| Want to watch                                                  | `WantToWatchEnabled`                | [Web UI](#web-ui)                                |
+| Want to watch: move arrived titles into a playlist             | `WantToWatchPlaylistEnabled`        | [Web UI](#web-ui)                                |
+| Want to watch: playlist name                                   | `WantToWatchPlaylistName`           | [Web UI](#web-ui)                                |
+| Want to watch: include owned titles in the home row            | `WantToWatchRowIncludesOwned`       | [Web UI](#web-ui)                                |
+| Want to watch: take titles off once watched                    | `WantToWatchRemoveWatched`          | [Web UI](#web-ui)                                |
+| Want to watch: bookmark button on movie and series pages       | `WantToWatchDetailBookmark`         | [Web UI](#web-ui)                                |
+| Not interested: let each user hide titles from their own pages | `NotInterestedEnabled`              | [Web UI](#web-ui)                                |
+| Web search URL template                                        | `SearchUrlTemplate`                 | [Links](#links)                                  |
+| Webhook URL                                                    | `WebhookUrl`                        | [Links](#links)                                  |
+| Where to watch: max titles looked up per pass                  | `MaxAvailabilityLookupsPerRun`      | [Limits](#limits)                                |

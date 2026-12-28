@@ -32,9 +32,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Series;
 /// </summary>
 internal sealed class SeriesContentGapSource : IGapSource, ISeriesContentSource
 {
-    // The number of provider-resolvable series to cross-check (hit the providers' APIs for) in one run.
-    private const int MaxSeries = 300;
-
     private readonly ILibraryManager _libraryManager;
     private readonly IReadOnlyList<ISeriesEpisodeProvider> _providers;
     private readonly ScanCursorStore _cursors;
@@ -121,10 +118,11 @@ internal sealed class SeriesContentGapSource : IGapSource, ISeriesContentSource
             .ThenBy(c => c.Series.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var batch = ordered.Count > MaxSeries ? ordered.GetRange(0, MaxSeries) : ordered;
-        if (ordered.Count > MaxSeries)
+        var maxSeries = GapScanLimits.OrNoLimit(context.Config.MaxSeriesPerRun);
+        var batch = ordered.Count > maxSeries ? ordered.GetRange(0, maxSeries) : ordered;
+        if (ordered.Count > batch.Count)
         {
-            _logger.LogInformation("Series content: cross-checking {Batch} of {Total} provider-resolvable series this run (stalest first)", MaxSeries, ordered.Count);
+            _logger.LogInformation("Series content: cross-checking {Batch} of {Total} provider-resolvable series this run (stalest first)", batch.Count, ordered.Count);
         }
 
         var scannedKeys = new List<string>(batch.Count);

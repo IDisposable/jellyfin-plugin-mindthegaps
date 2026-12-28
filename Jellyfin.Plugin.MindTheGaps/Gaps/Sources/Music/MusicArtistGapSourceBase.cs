@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,24 +18,24 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Music;
 
 /// <summary>
 /// The scan loop shared by the music artist sources (MusicBrainz and Discogs). It walks owned
-/// <see cref="BaseItemKind.MusicArtist"/> items, paces and caps the per-run work the way the people source
-/// does (stopping once the provider's circuit opens or the artist cap is reached), and asks the subclass to
+/// <see cref="BaseItemKind.MusicArtist"/> items stalest first, paces and caps the per-run work the way the people
+/// source does (stopping once the provider's circuit opens or the artist cap is reached), and asks the subclass to
 /// resolve, fetch, and map each artist's discography. The provider-specific parts (which service, and how to
 /// process one artist) are abstract, so the providers share this loop rather than each re-implementing it.
 /// </summary>
 internal abstract class MusicArtistGapSourceBase : IGapSource, ISetContentSource
 {
-    // Each artist costs at least one paced request, so cap the artists scanned per run the way the people
-    // source caps people. The cap counts artists for which an API call is spent, not artists skipped early.
-    private const int MaxArtists = 200;
+    private readonly ScanCursorStore _cursors;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MusicArtistGapSourceBase"/> class.
     /// </summary>
     /// <param name="libraryManager">The library manager.</param>
+    /// <param name="cursors">Tracks which artists were scanned, for the rotation.</param>
     /// <param name="logger">The logger.</param>
-    protected MusicArtistGapSourceBase(ILibraryManager libraryManager, ILogger logger)
+    protected MusicArtistGapSourceBase(ILibraryManager libraryManager, ScanCursorStore cursors, ILogger logger)
     {
+        _cursors = cursors;
         LibraryManager = libraryManager;
         Logger = logger;
     }
@@ -78,9 +80,18 @@ internal abstract class MusicArtistGapSourceBase : IGapSource, ISetContentSource
             Recursive = true
         });
 
-        var processed = 0;
+        _cursors.RetainOnly(Name, artists.Select(KeyOf).ToHashSet(StringComparer.Ordinal));
+        var ordered = artists
+            .OrderByStalest(_cursors.GetLastScanned(Name), KeyOf)
+            .ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Each artist costs at least one paced request. The cap, and so the rotation, counts artists an API
+        // call is spent on. One skipped early stays unmarked, so it goes first once this source can use it.
+        var maxArtists = GapScanLimits.OrNoLimit(context.Config.MaxMusicArtistsPerRun);
+        var scannedKeys = new List<string>();
         var index = 0;
-        foreach (var artist in artists)
+        foreach (var artist in ordered)
         {
             cancellationToken.ThrowIfCancellationRequested();
             context.ReportProgress((double)index++ / Math.Max(1, artists.Count));
@@ -93,18 +104,16 @@ internal abstract class MusicArtistGapSourceBase : IGapSource, ISetContentSource
                 break;
             }
 
-            if (processed >= MaxArtists)
+            if (scannedKeys.Count >= maxArtists)
             {
-                Logger.LogInformation("{Source}: reached artist cap ({Cap}); some artists not scanned this run", Name, MaxArtists);
+                Logger.LogInformation("{Source}: reached artist cap ({Cap}); the next runs scan the rest", Name, maxArtists);
                 break;
             }
 
             var (gaps, callSpent) = await ProcessArtistAsync(artist, context, cancellationToken).ConfigureAwait(false);
-
-            // The cap bounds API calls, not artists examined, so only an artist a call was spent on counts.
             if (callSpent)
             {
-                processed++;
+                scannedKeys.Add(KeyOf(artist));
             }
 
             if (gaps is null)
@@ -119,6 +128,8 @@ internal abstract class MusicArtistGapSourceBase : IGapSource, ISetContentSource
                 yield return gap;
             }
         }
+
+        _cursors.MarkScanned(Name, scannedKeys);
     }
 
     /// <inheritdoc />
@@ -169,4 +180,6 @@ internal abstract class MusicArtistGapSourceBase : IGapSource, ISetContentSource
             Limit = 1,
             Recursive = true
         }).Count > 0;
+
+    private static string KeyOf(BaseItem artist) => artist.Id.ToString("N", CultureInfo.InvariantCulture);
 }

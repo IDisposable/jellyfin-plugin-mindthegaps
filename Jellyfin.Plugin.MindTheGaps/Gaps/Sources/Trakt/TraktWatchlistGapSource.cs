@@ -18,10 +18,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Trakt;
 /// </summary>
 internal sealed class TraktWatchlistGapSource : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // A watchlist is a deliberate list, so it is capped far above the 200 a community list gets. A truncation
-    // is logged rather than silent, because a very large watchlist can genuinely exceed this.
-    private const int MaxGaps = 1000;
-
     private readonly TraktClient _trakt;
     private readonly ILogger<TraktWatchlistGapSource> _logger;
 
@@ -71,10 +67,11 @@ internal sealed class TraktWatchlistGapSource : IGapSource, IDiscoverSource, ICo
         }
 
         var username = context.Config.TraktUsername.Trim();
+        var maxTitles = GapScanLimits.PersonalList(context.Config);
         IReadOnlyList<TraktListItem>? items;
         try
         {
-            items = await _trakt.GetWatchlistAsync(username, MaxGaps, cancellationToken).ConfigureAwait(false);
+            items = await _trakt.GetWatchlistAsync(username, maxTitles, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -98,18 +95,18 @@ internal sealed class TraktWatchlistGapSource : IGapSource, IDiscoverSource, ICo
             yield break;
         }
 
-        if (items.Count >= MaxGaps)
+        if (items.Count >= maxTitles)
         {
             _logger.LogWarning(
                 "Trakt watchlist: stopped reading {User} at {Cap} entries; anything past that is not reported",
                 username,
-                MaxGaps);
+                maxTitles);
         }
 
         _logger.LogInformation("Trakt watchlist: {User} wants {Count} titles", username, items.Count);
         context.ReportProgress(0.5);
 
-        foreach (var gap in TraktListMapper.BuildWatchlist(username, items, context.Ownership, MaxGaps))
+        foreach (var gap in TraktListMapper.BuildWatchlist(username, items, context.Ownership, maxTitles))
         {
             yield return gap;
         }

@@ -24,10 +24,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Imdb;
 /// </summary>
 internal abstract class ImdbTitleListGapSourceBase : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // A watchlist is a want-list rather than a feed, so it is capped well above the 200 a community list gets:
-    // truncating what someone deliberately marked is worse than a long tab.
-    private const int MaxGapsPerList = 1000;
-
     private readonly ImdbClient _imdb;
     private readonly ILogger _logger;
 
@@ -92,6 +88,7 @@ internal abstract class ImdbTitleListGapSourceBase : IGapSource, IDiscoverSource
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(ids);
 
+        var maxTitles = GapScanLimits.PersonalList(context.Config);
         var total = Math.Max(1, ids.Count);
         var done = 0;
 
@@ -118,7 +115,7 @@ internal abstract class ImdbTitleListGapSourceBase : IGapSource, IDiscoverSource
             ImdbListContents? list;
             try
             {
-                list = await _imdb.GetListAsync(id, MaxGapsPerList, cancellationToken).ConfigureAwait(false);
+                list = await _imdb.GetListAsync(id, maxTitles, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -150,7 +147,7 @@ internal abstract class ImdbTitleListGapSourceBase : IGapSource, IDiscoverSource
             var name = list.Name ?? string.Create(CultureInfo.InvariantCulture, $"IMDb {list.Id}");
             _logger.LogInformation("IMDb: list '{Name}' ({Id}) has {Count} titles", name, list.Id, titles.Count);
 
-            foreach (var gap in ImdbListMapper.Build(list.Id, id, name, titles, context.Ownership, MaxGapsPerList, DiscoverKind))
+            foreach (var gap in ImdbListMapper.Build(list.Id, id, name, titles, context.Ownership, maxTitles, DiscoverKind))
             {
                 yield return gap;
             }

@@ -131,16 +131,20 @@ public sealed class GapEngine
         // up genuinely new gaps. Do this before the host link pass so carried ids produce their links.
         GapBackfill.CarryForward(gaps, priorReport.Items);
 
-        // Backfill: filmography and recommendations only scan a slice of their seeds each run, so carry
+        // Backfill: the creator and recommendation sources only scan a slice of their seeds each run, so carry
         // forward prior gaps of those patterns that were not re-emitted this run and are still unowned.
         // Coverage then accumulates across runs instead of the un-scanned seeds' gaps vanishing. Gated on
         // the relevant source being enabled, so disabling it lets the accumulation drain on the next scan.
-        if (config.ScanPeople || config.TraktEnabled)
-        {
-            LogBackfill(
-                "CreatorWorks",
-                GapBackfill.AccumulateUnowned(gaps, byId, priorReport.Items, context.Ownership, GapPattern.CreatorWorks, DismissedSourceItemIds(GapResolution.CreatorPrefix)));
-        }
+        LogBackfill(
+            "CreatorWorks",
+            GapBackfill.AccumulateUnowned(
+                gaps,
+                byId,
+                priorReport.Items,
+                context.Ownership,
+                GapPattern.CreatorWorks,
+                DismissedSourceItemIds(GapResolution.CreatorPrefix),
+                include: g => GapBackfill.CreatorWorksSourceIsOn(g, config)));
 
         if (config.ScanRecommendations)
         {
@@ -179,9 +183,8 @@ public sealed class GapEngine
             AccumulateSeriesContent(gaps, byId, priorReport.Items);
         }
 
-        // The collection and discography sources scan everything each run rather than rotating a slice, so
-        // they are carried forward only to survive a source that failed mid-scan (a TMDB or music-provider
-        // blip that would otherwise blank a collection or discography from the saved report).
+        // The discography sources scan a slice of the artists each run, so the rest are carried forward. The
+        // collection source scans everything, so its gaps are carried only to survive a TMDB failure mid-scan.
         LogBackfill(
             "set completion",
             GapBackfill.AccumulateSetCompletion(gaps, byId, priorReport.Items, context.Ownership, SetCompletionDomains(config)));

@@ -40,13 +40,15 @@ internal abstract class MusicBrainzArtistGapSourceBase : MusicArtistGapSourceBas
     /// <param name="libraryManager">The library manager.</param>
     /// <param name="musicBrainz">The MusicBrainz client.</param>
     /// <param name="discogs">The Discogs client, for the optional cross-provider completeness pass.</param>
+    /// <param name="cursors">Tracks which artists were scanned, for the rotation.</param>
     /// <param name="logger">The logger.</param>
     protected MusicBrainzArtistGapSourceBase(
         ILibraryManager libraryManager,
         MusicBrainzClient musicBrainz,
         DiscogsClient discogs,
+        ScanCursorStore cursors,
         ILogger logger)
-        : base(libraryManager, logger)
+        : base(libraryManager, cursors, logger)
     {
         _musicBrainz = musicBrainz;
         _discogs = discogs;

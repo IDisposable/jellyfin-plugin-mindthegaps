@@ -21,12 +21,14 @@ internal static class TraktFilmographyMapper
     /// <param name="sourceItemId">The owned library person's id.</param>
     /// <param name="sourceItemName">The owned library person's name.</param>
     /// <param name="ownership">The library ownership index.</param>
+    /// <param name="maxCredits">The most gaps to emit for the person.</param>
     /// <returns>The filmography gaps.</returns>
     public static IEnumerable<GapItem> Build(
         TraktPersonMovieCredits credits,
         string sourceItemId,
         string? sourceItemName,
-        OwnershipIndex ownership)
+        OwnershipIndex ownership,
+        int maxCredits = GapScanLimits.MaxCreditsPerPerson)
     {
         var emitted = 0;
 
@@ -34,7 +36,7 @@ internal static class TraktFilmographyMapper
         {
             foreach (var credit in credits.Cast)
             {
-                if (emitted >= GapScanLimits.MaxCreditsPerPerson)
+                if (emitted >= maxCredits)
                 {
                     break;
                 }
@@ -57,7 +59,7 @@ internal static class TraktFilmographyMapper
 
             foreach (var credit in crewList)
             {
-                if (emitted >= GapScanLimits.MaxCreditsPerPerson)
+                if (emitted >= maxCredits)
                 {
                     break;
                 }

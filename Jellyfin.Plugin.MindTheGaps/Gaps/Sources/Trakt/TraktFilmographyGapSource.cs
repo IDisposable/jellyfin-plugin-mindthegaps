@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,11 +25,9 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Trakt;
 /// </summary>
 internal sealed class TraktFilmographyGapSource : IGapSource
 {
-    // Trakt costs ~2 calls/person and is rate-limited (1000/5min), so cap lower than TMDB.
-    private const int MaxPeople = 200;
-
     private readonly ILibraryManager _libraryManager;
     private readonly TraktClient _traktClient;
+    private readonly ScanCursorStore _cursors;
     private readonly ILogger<TraktFilmographyGapSource> _logger;
 
     /// <summary>
@@ -36,14 +35,17 @@ internal sealed class TraktFilmographyGapSource : IGapSource
     /// </summary>
     /// <param name="libraryManager">The library manager.</param>
     /// <param name="traktClient">The Trakt client.</param>
+    /// <param name="cursors">Tracks which people were cross-checked, for the rotation.</param>
     /// <param name="logger">The logger.</param>
     public TraktFilmographyGapSource(
         ILibraryManager libraryManager,
         TraktClient traktClient,
+        ScanCursorStore cursors,
         ILogger<TraktFilmographyGapSource> logger)
     {
         _libraryManager = libraryManager;
         _traktClient = traktClient;
+        _cursors = cursors;
         _logger = logger;
     }
 
@@ -71,10 +73,28 @@ internal sealed class TraktFilmographyGapSource : IGapSource
             Recursive = true
         });
 
-        var processed = 0;
-        foreach (var person in people)
+        // Only a person with an id Trakt can look up costs a call, so only those take a place in the rotation.
+        var pool = people
+            .Where(p => p.HasProviderId(ProviderIds.Tmdb) || p.HasProviderId(ProviderIds.Imdb))
+            .Select(p => (Person: p, Key: p.Id.ToString("N", CultureInfo.InvariantCulture)))
+            .ToList();
+        _cursors.RetainOnly(Name, pool.Select(x => x.Key).ToHashSet(StringComparer.Ordinal));
+
+        // Trakt costs about two calls per person and allows 1000 in five minutes.
+        var lastScanned = _cursors.GetLastScanned(Name);
+        var appearances = OwnedAppearances.Count(_libraryManager, cancellationToken);
+        var batch = pool
+            .OrderByStalest(lastScanned, x => x.Key)
+            .ThenByDescending(x => appearances.TryGetValue(x.Person.Name, out var count) ? count : 0)
+            .ThenBy(x => x.Person.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(GapScanLimits.OrNoLimit(context.Config.MaxTraktPeoplePerRun))
+            .ToList();
+
+        var scannedKeys = new List<string>(batch.Count);
+        for (var index = 0; index < batch.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            context.ReportProgress((double)index / batch.Count);
 
             if (ServiceCircuit.IsOpen(ServiceNames.Trakt))
             {
@@ -82,19 +102,14 @@ internal sealed class TraktFilmographyGapSource : IGapSource
                 break;
             }
 
-            if (processed >= MaxPeople)
-            {
-                _logger.LogInformation("Trakt filmography: reached people cap ({Cap}); remaining not scanned this run", MaxPeople);
-                break;
-            }
+            var (person, key) = batch[index];
+            scannedKeys.Add(key);
 
             var traktId = await ResolveTraktIdAsync(clientId, person, cancellationToken).ConfigureAwait(false);
             if (traktId is null)
             {
                 continue;
             }
-
-            processed++;
 
             var credits = await _traktClient.GetPersonMovieCreditsAsync(clientId, traktId, cancellationToken).ConfigureAwait(false);
             if (credits is null)
@@ -104,15 +119,18 @@ internal sealed class TraktFilmographyGapSource : IGapSource
 
             var gaps = TraktFilmographyMapper.Build(
                 credits,
-                person.Id.ToString("N", CultureInfo.InvariantCulture),
+                key,
                 person.Name,
-                context.Ownership);
+                context.Ownership,
+                GapScanLimits.OrNoLimit(context.Config.MaxCreditsPerPerson));
 
             foreach (var gap in gaps)
             {
                 yield return gap;
             }
         }
+
+        _cursors.MarkScanned(Name, scannedKeys);
     }
 
     private async Task<string?> ResolveTraktIdAsync(string clientId, BaseItem person, CancellationToken cancellationToken)

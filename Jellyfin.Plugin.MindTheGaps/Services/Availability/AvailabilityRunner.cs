@@ -19,7 +19,7 @@ namespace Jellyfin.Plugin.MindTheGaps.Services.Availability;
 /// of network calls. For each watchable gap that has no offers yet it resolves the title's external ids
 /// (so the row links to IMDb/TheTVDB, not just TMDB) and looks up "where to watch". It works in
 /// batches, saving the report as it goes so results appear progressively, and stops at
-/// <see cref="GapScanLimits.MaxAvailabilityLookups"/> per pass (re-running continues where it left off,
+/// <see cref="Configuration.PluginConfiguration.MaxAvailabilityLookupsPerRun"/> per pass (re-running continues where it left off,
 /// since enriched gaps are skipped). Only one pass runs at a time.
 /// </summary>
 public sealed class AvailabilityRunner
@@ -304,7 +304,7 @@ public sealed class AvailabilityRunner
             // Group by the watch target so every episode of a series shares a single lookup, and the
             // per-pass cap bounds distinct titles rather than rows.
             var groups = pending.GroupBy(WatchKey).ToList();
-            var batch = groups.Take(GapScanLimits.MaxAvailabilityLookups).ToList();
+            var batch = groups.Take(GapScanLimits.OrNoLimit(config.MaxAvailabilityLookupsPerRun)).ToList();
 
             if (batch.Count == 0)
             {

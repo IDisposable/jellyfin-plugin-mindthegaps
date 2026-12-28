@@ -17,9 +17,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Discogs;
 /// </summary>
 internal sealed class DiscogsWantlistGapSource : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // A wantlist is a deliberate list, so it is capped generously.
-    private const int MaxGaps = 1000;
-
     private readonly DiscogsClient _discogs;
     private readonly ILogger<DiscogsWantlistGapSource> _logger;
 
@@ -69,10 +66,11 @@ internal sealed class DiscogsWantlistGapSource : IGapSource, IDiscoverSource, IC
         }
 
         var username = context.Config.DiscogsUsername.Trim();
+        var maxTitles = GapScanLimits.PersonalList(context.Config);
         IReadOnlyList<DiscogsWant>? wants;
         try
         {
-            wants = await _discogs.GetWantlistAsync(username, MaxGaps, cancellationToken).ConfigureAwait(false);
+            wants = await _discogs.GetWantlistAsync(username, maxTitles, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -91,7 +89,7 @@ internal sealed class DiscogsWantlistGapSource : IGapSource, IDiscoverSource, IC
         _logger.LogInformation("Discogs wantlist: {User} wants {Count} releases", username, wants.Count);
         context.ReportProgress(0.5);
 
-        foreach (var gap in DiscogsWantlistMapper.Build(username, wants, context.Ownership, MaxGaps))
+        foreach (var gap in DiscogsWantlistMapper.Build(username, wants, context.Ownership, maxTitles))
         {
             yield return gap;
         }

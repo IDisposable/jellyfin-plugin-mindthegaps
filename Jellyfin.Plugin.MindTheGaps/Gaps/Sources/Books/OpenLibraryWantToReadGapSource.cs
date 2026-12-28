@@ -18,9 +18,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Books;
 /// </summary>
 internal sealed class OpenLibraryWantToReadGapSource : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // A want-to-read shelf is a deliberate list, so it is capped generously.
-    private const int MaxGaps = 1000;
-
     private readonly OpenLibraryClient _openLibrary;
     private readonly ILogger<OpenLibraryWantToReadGapSource> _logger;
 
@@ -68,10 +65,11 @@ internal sealed class OpenLibraryWantToReadGapSource : IGapSource, IDiscoverSour
         }
 
         var username = context.Config.OpenLibraryUsername.Trim();
+        var maxTitles = GapScanLimits.PersonalList(context.Config);
         IReadOnlyList<OpenLibraryReadingLogWork>? works;
         try
         {
-            works = await _openLibrary.GetWantToReadAsync(username, MaxGaps, cancellationToken).ConfigureAwait(false);
+            works = await _openLibrary.GetWantToReadAsync(username, maxTitles, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -90,7 +88,7 @@ internal sealed class OpenLibraryWantToReadGapSource : IGapSource, IDiscoverSour
         _logger.LogInformation("OpenLibrary want to read: {User} wants {Count} books", username, works.Count);
         context.ReportProgress(0.5);
 
-        foreach (var gap in OpenLibraryWantToReadMapper.Build(username, works, context.Ownership, MaxGaps))
+        foreach (var gap in OpenLibraryWantToReadMapper.Build(username, works, context.Ownership, maxTitles))
         {
             yield return gap;
         }

@@ -352,7 +352,7 @@ after a rescan has dropped its individual rows from the report.
   active domain's data stays cached; switching to another domain drops what is no longer shown, so a
   large report does not all sit in memory at once. The tab and View badges come from a lightweight
   summary, so counts are visible before any of them load.
-- Filmography, recommendation, and TVmaze/TheTVDB series cross-check coverage build up over successive
+- Filmography, music, book, recommendation, and TVmaze/TheTVDB series cross-check coverage build up over successive
   scans (stalest-first rotation), so the lists grow run over run rather than all at once. The library's
   own missing-episode reading is not capped and runs every scan.
 - Availability never runs during a scan; trigger it from the report when you want "where to watch"

@@ -85,8 +85,8 @@ internal sealed class RecommendationsGapSource : IGapSource
         var dismissed = DismissedRecSourceGuids();
         var lastScanned = _cursors.GetLastScanned(Name);
 
-        // Build one combined seed pool of owned movies and series, then take the stalest MaxRecommendationSeeds
-        // (never-scanned first), so over repeated runs every owned title gets used as a recommendation seed and
+        // Build one combined seed pool of owned movies and series, then take the stalest
+        // (never-scanned first) up to the per-run cap, so over repeated runs every owned title gets used as a recommendation seed and
         // then the seeds scanned longest ago refresh. The engine carries unowned recommendation gaps forward
         // between runs, so coverage accumulates rather than churning each scan.
         var pool = ownedMovies.Select(m => (Item: m, IsMovie: true))
@@ -101,7 +101,7 @@ internal sealed class RecommendationsGapSource : IGapSource
             .Where(x => !dismissed.Contains(x.Key))
             .OrderByStalest(lastScanned, x => x.Key)
             .ThenBy(x => x.Item.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(GapScanLimits.MaxRecommendationSeeds)
+            .Take(GapScanLimits.OrNoLimit(context.Config.MaxRecommendationSeedsPerRun))
             .ToList();
 
         var scannedKeys = new List<string>(seeds.Count);

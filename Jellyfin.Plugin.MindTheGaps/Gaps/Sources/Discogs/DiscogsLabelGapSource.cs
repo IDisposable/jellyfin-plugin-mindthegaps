@@ -22,9 +22,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Discogs;
 /// </summary>
 internal sealed class DiscogsLabelGapSource : IGapSource, IExploreSource, IConfiguredScopeSource
 {
-    // Cap the gaps emitted for one label so a broad label does not flood the list.
-    private const int MaxGapsPerLabel = 150;
-
     private readonly DiscogsClient _discogs;
     private readonly ILogger<DiscogsLabelGapSource> _logger;
     private readonly IReadOnlyCollection<ExploreDescriptor> _exploreDescriptors;
@@ -131,7 +128,7 @@ internal sealed class DiscogsLabelGapSource : IGapSource, IExploreSource, IConfi
             // to the id when the lookup turns up nothing.
             var labelName = await _discogs.GetLabelNameAsync(labelId, cancellationToken).ConfigureAwait(false)
                 ?? string.Create(CultureInfo.InvariantCulture, $"Label {labelId}");
-            foreach (var gap in DiscogsLabelMapper.Build(labelId, labelName, releases, context.Ownership, MaxGapsPerLabel))
+            foreach (var gap in DiscogsLabelMapper.Build(labelId, labelName, releases, context.Ownership, GapScanLimits.OrNoLimit(context.Config.MaxGapsPerDiscogsSet)))
             {
                 yield return gap;
             }

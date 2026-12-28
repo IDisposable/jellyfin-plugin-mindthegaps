@@ -23,9 +23,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Series;
 /// </remarks>
 internal sealed class TvdbFavoritesGapSource : IGapSource, IDiscoverSource, IConfiguredScopeSource
 {
-    // Favorites are a hand-curated set, rarely more than a few dozen.
-    private const int MaxGaps = 500;
-
     private readonly TvdbClient _tvdb;
     private readonly ILogger<TvdbFavoritesGapSource> _logger;
 
@@ -95,8 +92,9 @@ internal sealed class TvdbFavoritesGapSource : IGapSource, IDiscoverSource, ICon
 
         _logger.LogInformation("TheTVDB favorites: {Count} favorite series", favorites.Count);
 
+        var maxTitles = GapScanLimits.PersonalList(context.Config);
         var emitted = 0;
-        for (var index = 0; index < favorites.Count && emitted < MaxGaps; index++)
+        for (var index = 0; index < favorites.Count && emitted < maxTitles; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             context.ReportProgress((double)index / Math.Max(1, favorites.Count));

@@ -24,8 +24,6 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Music;
 /// </summary>
 internal sealed class MusicRecommendationsGapSource : IGapSource, IDiscoverSource
 {
-    private const int MaxSeedsPerRun = 100;
-
     private readonly ILibraryManager _libraryManager;
     private readonly ListenBrainzClient _listenBrainz;
     private readonly ScanCursorStore _cursors;
@@ -92,7 +90,7 @@ internal sealed class MusicRecommendationsGapSource : IGapSource, IDiscoverSourc
             .Where(x => !dismissed.Contains(x.Key))
             .OrderByStalest(lastScanned, x => x.Key)
             .ThenBy(x => x.Item.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(MaxSeedsPerRun)
+            .Take(GapScanLimits.OrNoLimit(context.Config.MaxMusicRecommendationSeedsPerRun))
             .ToList();
 
         var scannedKeys = new List<string>(seeds.Count);
