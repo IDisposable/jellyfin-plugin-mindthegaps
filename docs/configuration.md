@@ -402,6 +402,7 @@ These bound how much each scan produces, so one prolific show or a huge cast doe
 | **Person page: minimum TMDB votes**          | 0       | Hides a movie credit on a filmography scan with fewer TMDB votes than this.[^personvotes]                                      |
 | **Person page: minimum episodes for a show** | 2       | Hides a TV acting credit spanning fewer episodes than this.[^personepisodes]                                                   |
 | **Max missing episodes per show**            | 200     | Caps missing episodes listed per show. `0` lists them all.                                                                     |
+| **Max unowned movies per curated set**       | 150     | Caps unowned movies listed per studio, keyword or TMDB list. `0` lists them all.[^curatedcap]                                  |
 | **Max creators scanned per run**             | 1000    | Caps how many owned people have their filmography scanned per run.[^maxpeople]                                                 |
 | **Filmography: minimum TMDB votes**          | 100     | A cast credit must have at least this many TMDB votes to surface as a Creator works gap.[^filmvotes]                           |
 | **Filmography: deepest cast billing**        | 0 (any) | Drops minor (deeply billed) acting roles so a bit part is not counted as the person's work.[^billing]                          |
@@ -413,6 +414,8 @@ These bound how much each scan produces, so one prolific show or a huge cast doe
     would otherwise be hidden by a floor meant for movies.
 
 [^personepisodes]: One-episode credits are guest spots and talk-show appearances; `2` keeps recurring roles. `0` shows every credit.
+
+[^curatedcap]: A studio or keyword reads at most its first 200 TMDB results, so a value above that changes nothing for them. A TMDB list is read in full.
 
 [^maxpeople]:
     People are scanned stalest-first (never-scanned first, then longest-ago), so a lower cap still eventually covers everyone over successive runs; raise it to cover a large cast
@@ -635,6 +638,7 @@ The key each setting has in the plugin's configuration file, sorted by setting n
 | Max creators scanned per run                                   | `MaxFilmographyPeople`        | [Limits](#limits)                                |
 | Max missing episodes per show                                  | `MaxMissingEpisodesPerShow`   | [Limits](#limits)                                |
 | Max related per item                                           | `MaxRelatedPerItem`           | [Limits](#limits)                                |
+| Max unowned movies per curated set                             | `MaxGapsPerCuratedSet`        | [Limits](#limits)                                |
 | MDBList API key                                                | `MdbListApiKey`               | [MDBList](#mdblist)                              |
 | MDBList lists                                                  | `MdbListListIds`              | [MDBList](#mdblist)                              |
 | MDBList lists: Public toggle                                   | `MdbListPublicListIds`        | [MDBList](#mdblist)                              |

@@ -223,6 +223,7 @@ function loadConfig(page, config) {
     page.querySelector('#PersonPageMinVotes').value = config.PersonPageMinVotes || 0;
     page.querySelector('#PersonPageMinEpisodes').value = config.PersonPageMinEpisodes || 0;
     page.querySelector('#MaxMissingEpisodesPerShow').value = config.MaxMissingEpisodesPerShow;
+    page.querySelector('#MaxGapsPerCuratedSet').value = config.MaxGapsPerCuratedSet;
     page.querySelector('#MaxFilmographyPeople').value = config.MaxFilmographyPeople;
     page.querySelector('#MinFilmographyVotes').value = config.MinFilmographyVotes;
     page.querySelector('#MaxCastBillingOrder').value = config.MaxCastBillingOrder;
@@ -334,6 +335,7 @@ function saveConfig(page, e) {
         config.PersonPageMinVotes = parseInt(form.querySelector('#PersonPageMinVotes').value || '0', 10);
         config.PersonPageMinEpisodes = parseInt(form.querySelector('#PersonPageMinEpisodes').value || '0', 10);
         config.MaxMissingEpisodesPerShow = parseInt(form.querySelector('#MaxMissingEpisodesPerShow').value || '0', 10);
+        config.MaxGapsPerCuratedSet = parseInt(form.querySelector('#MaxGapsPerCuratedSet').value || '0', 10);
         config.MaxFilmographyPeople = parseInt(form.querySelector('#MaxFilmographyPeople').value || '1000', 10);
         config.MinFilmographyVotes = parseInt(form.querySelector('#MinFilmographyVotes').value || '0', 10);
         config.MaxCastBillingOrder = parseInt(form.querySelector('#MaxCastBillingOrder').value || '0', 10);

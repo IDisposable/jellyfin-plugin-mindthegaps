@@ -712,6 +712,11 @@
                 <div class="fieldDescription">Caps how many missing episodes are listed per show. 0 lists them all.</div>
             </div>
             <div class="inputContainer">
+                <label class="inputLabel inputLabelUnfocused" for="MaxGapsPerCuratedSet">Max unowned movies per curated set</label>
+                <input id="MaxGapsPerCuratedSet" name="MaxGapsPerCuratedSet" type="number" is="emby-input" min="0" max="100000" />
+                <div class="fieldDescription">Caps how many unowned movies each studio, keyword or TMDB list contributes. 0 lists them all. A studio or keyword reads at most its first 200 TMDB results; a TMDB list is read in full.</div>
+            </div>
+            <div class="inputContainer">
                 <label class="inputLabel inputLabelUnfocused" for="MaxFilmographyPeople">Max creators scanned per run</label>
                 <input id="MaxFilmographyPeople" name="MaxFilmographyPeople" type="number" is="emby-input" min="1" max="10000" />
                 <div class="fieldDescription">Filmography and recommendation scans rotate stalest-first within this cap, so coverage builds up over runs; raise this to cover a large cast and crew faster (each person is one cached TMDB lookup; recommended max 10000).</div>

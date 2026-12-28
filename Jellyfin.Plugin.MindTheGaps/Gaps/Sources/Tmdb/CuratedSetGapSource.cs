@@ -25,9 +25,9 @@ namespace Jellyfin.Plugin.MindTheGaps.Gaps.Sources.Tmdb;
 /// </summary>
 internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExploreSource, IConfiguredScopeSource
 {
-    // 20 results per discover page; cap pages and emitted gaps so a broad studio does not flood the list.
+    // 20 results per discover page; cap pages so a broad studio does not flood the list. TMDB lists are
+    // read in full. Emitted gaps per set are capped by PluginConfiguration.MaxGapsPerCuratedSet.
     private const int MaxPagesPerSet = 10;
-    private const int MaxGapsPerSet = 150;
 
     // Auto-seed bounds: a studio must credit at least this many owned items to be worth tracking, and at
     // most this many auto-seeded studios are taken (most-owned first).
@@ -314,7 +314,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
             SourceItemTypes.Studio,
             context.Ownership,
             _tmdb.GetPosterUrl,
-            MaxGapsPerSet))
+            GapCap(context.Config)))
         {
             yield return gap;
         }
@@ -347,7 +347,7 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
             SourceItemTypes.Keyword,
             context.Ownership,
             _tmdb.GetPosterUrl,
-            MaxGapsPerSet))
+            GapCap(context.Config)))
         {
             yield return gap;
         }
@@ -372,13 +372,17 @@ internal sealed class CuratedSetGapSource : IGapSource, IDiscoverSource, IExplor
             SourceItemTypes.TmdbList,
             context.Ownership,
             _tmdb.GetPosterUrl,
-            MaxGapsPerSet,
+            GapCap(context.Config),
             GapPattern.Recommendation,
             GapSourceKeys.TmdbList.Owner(listId)))
         {
             yield return gap;
         }
     }
+
+    // 0 or less means no limit.
+    internal static int GapCap(PluginConfiguration config)
+        => config.MaxGapsPerCuratedSet <= 0 ? int.MaxValue : config.MaxGapsPerCuratedSet;
 
     // Page through a discover query up to the page cap, accumulating the results.
     private static async Task<List<SearchMovie>> CollectAsync(

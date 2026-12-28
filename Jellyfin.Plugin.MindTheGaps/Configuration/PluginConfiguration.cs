@@ -87,6 +87,7 @@ public class PluginConfiguration : BasePluginConfiguration
         PersonPageMinVotes = 0;
         PersonPageMinEpisodes = 2;
         MaxMissingEpisodesPerShow = 200;
+        MaxGapsPerCuratedSet = 150;
         MaxFilmographyPeople = 1000;
         MinFilmographyVotes = 100;
         MaxCastBillingOrder = 0;
@@ -636,6 +637,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// them all). Keeps a single prolific show from flooding the todo list.
     /// </summary>
     public int MaxMissingEpisodesPerShow { get; set; }
+
+    /// <summary>
+    /// Gets or sets the maximum number of unowned movies listed per curated set (a studio, a keyword or a
+    /// TMDB list). 0 means no limit (list them all). Keeps a broad studio from flooding the todo list.
+    /// </summary>
+    public int MaxGapsPerCuratedSet { get; set; }
 
     /// <summary>
     /// Gets or sets the maximum number of owned people whose filmography is scanned per run. People are
